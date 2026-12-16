@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1210">
+  <title>TecnoRota | App do Motoboy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #1c1210;
+      --panel: #291a17;
+      --panel-soft: #33211d;
+      --wine: #7A1809;
+      --wine-dark: #5C1005;
+      --orange: #EA580C;
+      --gold: #EAB308;
+      --ink: #fffaf5;
+      --muted: #c1aaa2;
+      --line: #573a32;
+      --green: #22c55e;
+      --red: #f87171;
+      font-family: "DM Sans", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; margin: 0; color: var(--ink); background: var(--bg); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px max(16px, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); background: #271713; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark { display: grid; place-items: center; width: 41px; height: 41px; border: 1px solid #eab30877; border-radius: 12px; color: var(--gold); background: var(--wine-dark); font-size: 21px; font-weight: 800; }
+    .brand h1 { margin: 0; color: var(--gold); font-size: 21px; letter-spacing: -.5px; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+    .connection { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+    .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #78716c; }
+    .connection.online .connection-dot { background: var(--green); box-shadow: 0 0 0 3px #22c55e25; }
+    main { width: min(1120px, 100%); margin: 0 auto; padding: 16px 14px calc(28px + env(safe-area-inset-bottom)); }
+    .welcome { margin: 4px 0 14px; }
+    .welcome h2 { margin: 0; font-size: 20px; letter-spacing: -.4px; }
+    .welcome p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .tabs { display: flex; gap: 6px; margin: 0 0 13px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: #261815; }
+    .tab-button { flex: 1; min-height: 40px; padding: 8px 12px; color: var(--muted); border: 0; border-radius: 8px; background: transparent; font-size: 12px; font-weight: 800; }
+    .tab-button[aria-selected="true"] { color: #fff3da; background: var(--wine); box-shadow: 0 2px 8px #0003; }
+    .sound-settings { display: flex; align-items: center; gap: 8px; margin: 0 0 13px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: #241714; }
+    .sound-settings label { color: #f7ded4; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .sound-select { min-height: 34px; min-width: 150px; padding: 6px 9px; color: var(--ink); border: 1px solid #79564b; border-radius: 8px; background: #1f1513; font-size: 11px; }
+    .sound-test-button { min-height: 34px; padding: 6px 11px; color: #fff; border: 1px solid #ea580c77; border-radius: 8px; background: #7a1809; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .sound-test-button:hover { background: var(--orange); }
+    .sound-help { margin-left: auto; color: var(--muted); font-size: 10px; }
+    .remote-notice { margin: 0 0 13px; padding: 11px 12px; color: #fecaca; border: 1px solid #7f1d1d; border-radius: 9px; background: #451a1a; font-size: 12px; font-weight: 700; }
+    .card { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); box-shadow: 0 10px 24px #0002; }
+    .setup-card { padding: 15px; }
+    .field-label { display: block; margin: 0 0 7px; color: #f7ded4; font-size: 12px; font-weight: 700; }
+    .field { width: 100%; min-height: 48px; padding: 12px; color: var(--ink); border: 1px solid #79564b; border-radius: 10px; background: #1f1513; font-size: 15px; }
+    .turn-pin-group { margin-top: 12px; }
+    .pin-help { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .field::placeholder { color: #987b71; }
+    .field:focus-visible, .button:focus-visible, .sound-select:focus-visible, .sound-test-button:focus-visible { outline: 3px solid #eab30899; outline-offset: 2px; }
+    .button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 15px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 800; transition: background .15s, transform .15s; }
+    .button:active { transform: scale(.99); }
+    .button:disabled { cursor: not-allowed; opacity: .58; }
+    .button-primary { color: white; background: var(--orange); box-shadow: 0 4px 13px #ea580c40; }
+    .button-primary:hover { background: #c2410c; }
+    .button-green { color: #09230f; background: #4ade80; }
+    .button-green:hover { background: #22c55e; }
+    .button-quiet { color: #f4d8cf; border: 1px solid #79564b; background: transparent; }
+    .button-quiet:hover { background: #ffffff0c; }
+    .wide { width: 100%; margin-top: 11px; min-height: 54px; font-size: 15px; }
+    .turn-controls { display: grid; grid-template-columns: 1fr auto; gap: 9px; }
+    .turn-status { margin-top: 12px; padding: 11px 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 9px; background: #1f1513; font-size: 11px; line-height: 1.5; }
+    .turn-status strong { color: var(--ink); }
+    .turn-status.error { color: #fecaca; border-color: #7f1d1d; background: #451a1a; }
+    .turn-status.success { color: #bbf7d0; border-color: #166534; background: #102a1b; }
+    .dashboard { display: grid; grid-template-columns: minmax(0, .92fr) minmax(320px, 1.08fr); gap: 13px; margin-top: 14px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 15px; border-bottom: 1px solid var(--line); }
+    .section-heading h3 { margin: 0; font-size: 14px; }
+    .section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .count { padding: 5px 8px; color: #f7d969; border: 1px solid #eab30855; border-radius: 999px; background: #eab30812; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .history-panel { display: grid; gap: 12px; }
+    .history-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; border: 1px solid #eab30870; border-radius: 14px; background: linear-gradient(120deg, #5c1005, #7a1809 62%, #9a3212); }
+    .history-summary-label { color: #f5d6ce; font-size: 11px; font-weight: 700; }
+    .history-total { margin-top: 5px; color: var(--gold); font-size: clamp(24px, 7vw, 34px); font-weight: 800; letter-spacing: -.7px; }
+    .history-count { padding: 8px 10px; color: #fff3da; border: 1px solid #eab30866; border-radius: 10px; background: #2b100666; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .history-filters { display: flex; gap: 7px; padding: 4px 0; }
+    .history-filter { flex: 1; min-height: 38px; padding: 7px 10px; color: #f4d8cf; border: 1px solid #79564b; border-radius: 9px; background: #291a17; font-size: 11px; font-weight: 700; }
+    .history-filter[aria-pressed="true"] { color: #fff; border-color: var(--orange); background: var(--orange); }
+    .history-list { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .history-row { display: grid; grid-template-columns: minmax(70px, .7fr) minmax(125px, 1fr) minmax(90px, .7fr); align-items: center; gap: 10px; padding: 13px 14px; border-top: 1px solid #573a32; font-size: 11px; }
+    .history-row:first-child { border-top: 0; }
+    .history-row.header { color: var(--muted); border-top: 0; background: #211512; font-size: 9px; font-weight: 800; letter-spacing: .55px; text-transform: uppercase; }
+    .history-order { color: var(--gold); font-weight: 800; }
+    .history-date { color: #f4d8cf; }
+    .history-value { color: #bbf7d0; font-size: 12px; font-weight: 800; text-align: right; white-space: nowrap; }
+    .order-list { display: grid; gap: 10px; padding: 12px; }
+    .order-card { padding: 12px; border: 1px solid #67483e; border-radius: 11px; background: var(--panel-soft); }
+    .order-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .order-number { color: var(--gold); font-size: 14px; font-weight: 800; }
+    .order-customer { margin-top: 4px; font-size: 13px; font-weight: 700; }
+    .order-address { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .order-status { padding: 5px 7px; color: #bfdbfe; border-radius: 999px; background: #1e3a5f; font-size: 9px; font-weight: 800; white-space: nowrap; }
+    .order-status.returning { color: #fed7aa; background: #713f12; }
+    .nav-label { margin: 13px 0 7px; color: #f7ded4; font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+    .nav-links { display: flex; gap: 8px; }
+    .nav-link { flex: 1; min-height: 39px; display: inline-flex; align-items: center; justify-content: center; color: #f7ded4; border: 1px solid #79564b; border-radius: 8px; text-decoration: none; font-size: 11px; font-weight: 700; }
+    .nav-link:hover { border-color: var(--gold); background: #eab30812; }
+    .deliver-button { width: 100%; min-height: 48px; margin-top: 10px; }
+    .return-button { width: 100%; min-height: 52px; margin: 0 12px 12px; width: calc(100% - 24px); }
+    .empty { padding: 25px 14px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.55; }
+    #map { height: min(62vh, 590px); min-height: 360px; background: #322923; }
+    .map-footer { padding: 9px 13px; color: var(--muted); font-size: 10px; }
+    .store-pin { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid white; border-radius: 12px; color: #402900; background: var(--gold); box-shadow: 0 2px 9px #0008; font-size: 19px; }
+    .destination-pin { display: grid; place-items: center; width: 33px; height: 33px; border: 2px solid white; border-radius: 50% 50% 50% 5px; color: white; background: var(--orange); box-shadow: 0 2px 8px #0008; font-size: 10px; font-weight: 800; transform: rotate(-45deg); }
+    .destination-pin span { transform: rotate(45deg); }
+    .gps-pin { width: 18px; height: 18px; border: 3px solid white; border-radius: 50%; background: #2563eb; box-shadow: 0 0 0 7px #3b82f655; }
+    .leaflet-popup-content-wrapper { border-radius: 9px; }
+    .leaflet-popup-content { margin: 10px 12px; font-family: "DM Sans", Arial, sans-serif; font-size: 12px; }
+    .toast { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); left: 14px; z-index: 2000; max-width: 480px; margin: 0 auto; padding: 13px 15px; color: white; border: 1px solid #ffffff20; border-radius: 11px; background: #33211d; box-shadow: 0 10px 28px #0006; font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .config-overlay { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; background: #100b0acc; }
+    .config-overlay.hidden, .hidden { display: none !important; }
+    .config-panel { max-width: 500px; padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); line-height: 1.6; font-size: 13px; }
+    .config-panel h2 { margin-top: 0; color: var(--gold); }
+    .config-panel code { padding: 2px 5px; border-radius: 4px; background: #1f1513; }
+    @media (max-width: 760px) {
+      .dashboard { grid-template-columns: 1fr; }
+      .map-card { grid-row: 1; }
+      #map { height: 47vh; min-height: 300px; }
+      .welcome h2 { font-size: 18px; }
+    }
+    @media (max-width: 380px) {
+      .topbar { align-items: flex-start; }
+      .connection { padding-top: 6px; }
+      .turn-controls { grid-template-columns: 1fr; }
+      .turn-controls .button { width: 100%; }
+      .history-row { grid-template-columns: 58px minmax(100px, 1fr) 72px; gap: 6px; padding-inline: 9px; font-size: 10px; }
+    }
+    @media (max-width: 480px) {
+      .sound-settings { flex-wrap: wrap; }
+      .sound-settings label { flex: 1; }
+      .sound-select { flex: 1; min-width: 130px; }
+      .sound-help { width: 100%; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">T</div>
+      <div>
+        <h1>TecnoRota</h1>
+        <p>App do Motoboy</p>
+      </div>
+    </div>
+    <div class="connection" id="connection"><span class="connection-dot"></span><span id="connectionText">Offline</span></div>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <h2>Sua rota, sem perder o ritmo.</h2>
+      <p>Atualize sua posição e acompanhe as entregas em tempo real.</p>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Seções do app">
+      <button class="tab-button" id="routeTab" type="button" role="tab" aria-selected="true" aria-controls="routeView">Rota Atual</button>
+      <button class="tab-button" id="historyTab" type="button" role="tab" aria-selected="false" aria-controls="historyView">Meu Histórico</button>
+    </nav>
+
+    <section class="sound-settings" aria-label="Som de notificação">
+      <label for="notificationSound">Som de alerta</label>
+      <select class="sound-select" id="notificationSound">
+        <option value="standard">Bipe Padrão</option>
+        <option value="double">Campainha Dupla</option>
+        <option value="high">Alerta Agudo</option>
+      </select>
+      <button class="sound-test-button" id="testSoundButton" type="button">Testar</button>
+      <span class="sound-help" id="soundHelp" role="status" aria-live="polite">A escolha fica salva neste celular.</span>
+    </section>
+    <div class="remote-notice hidden" id="remoteTurnNotice" role="status" aria-live="assertive"></div>
+
+    <div id="routeView" role="tabpanel" aria-labelledby="routeTab">
+    <section class="card setup-card">
+      <label class="field-label" for="driverName">Seu nome na fila</label>
+      <div class="turn-controls">
+        <input class="field" id="driverName" maxlength="80" placeholder="Digite seu nome" autocomplete="name">
+        <button class="button button-green" id="startButton" type="button" disabled>Iniciar Turno</button>
+      </div>
+      <div class="turn-pin-group" id="turnPinGroup">
+        <label class="field-label" for="turnPin">PIN do Turno</label>
+        <input class="field" id="turnPin" type="password" inputmode="numeric" pattern="[0-9]{4,5}" minlength="4" maxlength="5" autocomplete="one-time-code" placeholder="4 ou 5 dígitos">
+        <p class="pin-help">Solicite o PIN atual às atendentes.</p>
+      </div>
+      <button class="button button-quiet wide hidden" id="endButton" type="button">Encerrar Turno</button>
+      <div class="turn-status" id="gpsStatus" role="status" aria-live="polite">Informe seu nome e inicie o turno para entrar na fila da loja.</div>
+    </section>
+
+    <div class="dashboard hidden" id="activeRoutePanel" hidden>
+      <section class="card map-card">
+        <div class="section-heading">
+          <div>
+            <h3>Mapa da rota</h3>
+            <p>Trajeto calculado pelo OSRM · OpenStreetMap</p>
+          </div>
+          <span class="count" id="routeCount">0 paradas</span>
+        </div>
+        <div id="map" aria-label="Mapa da rota e da localização atual"></div>
+        <div class="map-footer">Base: Av. Vital Brasil, 380 · Poá - SP</div>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <h3>Suas comandas</h3>
+            <p id="ordersHelp">As entregas aparecem quando o caixa despachar sua rota.</p>
+          </div>
+          <span class="count" id="orderCount">0</span>
+        </div>
+        <div class="order-list" id="orderList">
+          <div class="empty">Nenhuma corrida ativa. Inicie o turno e aguarde o despacho.</div>
+        </div>
+        <button class="button button-primary return-button hidden" id="finishRouteButton" type="button">Voltei à loja · liberar fila</button>
+      </section>
+    </div>
+    </div>
+
+    <section class="history-panel hidden" id="historyView" role="tabpanel" aria-labelledby="historyTab" hidden>
+      <div class="history-summary">
+        <div>
+          <div class="history-summary-label">Valor total realizado</div>
+          <div class="history-total" id="historyTotal">R$ 0,00</div>
+        </div>
+        <div class="history-count" id="historyCount">0 entregas</div>
+      </div>
+      <div class="history-filters" role="group" aria-label="Período do histórico">
+        <button class="history-filter" type="button" data-history-period="day" aria-pressed="true">Hoje</button>
+        <button class="history-filter" type="button" data-history-period="week" aria-pressed="false">Semana</button>
+        <button class="history-filter" type="button" data-history-period="month" aria-pressed="false">Mês</button>
+      </div>
+      <div class="history-list" id="motoboyHistoryList">
+        <div class="empty">Informe seu nome para consultar seu histórico.</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="config-overlay hidden" id="configOverlay">
+    <section class="config-panel">
+      <h2>Configure o Supabase</h2>
+      <p>Preencha <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> em <code>config.js</code> e execute <code>setup.sql</code> no SQL Editor.</p>
+      <p>O acesso público às tabelas permite leitura e alteração dos dados do projeto. Use apenas em ambiente controlado.</p>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const config = window.TECNOROTA_CONFIG;
+      const configured = config
+        && /^https:\/\/.+\.supabase\.co$/.test(config.SUPABASE_URL)
+        && config.SUPABASE_ANON_KEY
+        && !config.SUPABASE_ANON_KEY.includes("SUA_");
+      const byId = (id) => document.getElementById(id);
+      const storeLocation = { lat: config && config.LOJA_LAT, lng: config && config.LOJA_LNG };
+      const storeAddress = config && config.LOJA_ENDERECO || "Av. Vital Brasil, 380 - Poá - SP";
+      let client;
+      let map;
+      let driverRecord = null;
+      let orders = [];
+      let currentTripId = null;
+      let knownOrderIds = new Set();
+      let loadedOrdersOnce = false;
+      let historyOrders = [];
+      let historyPeriod = "day";
+      let currentTab = "route";
+      let historyLoadVersion = 0;
+      let orderLoadVersion = 0;
+      let orderChannel = null;
+      let driverChannel = null;
+      let watchId = null;
+      let gpsInterval = null;
+      let wakeLock = null;
+      let currentPosition = null;
+      let lastGpsSavedAt = 0;
+      let routeLayer = null;
+      let positionMarker = null;
+      let orderMarkers = [];
+      let routeRequestVersion = 0;
+      let toastTimer = null;
+      let audioContext = null;
+      let localTurnEndInProgress = false;
+      let remoteTurnEndInProgress = false;
+      let startInProgress = false;
+      const soundStorageKey = "tecnorota-motoboy-som";
+
+      function escapeHtml(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+      }
+
+      function notify(message) {
+        const element = byId("toast");
+        element.textContent = message;
+        element.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => element.classList.remove("show"), 3400);
+      }
+
+      function setStatus(message, type) {
+        const element = byId("gpsStatus");
+        element.textContent = message;
+        element.classList.remove("error", "success");
+        if (type) element.classList.add(type);
+      }
+
+      function updateStartButtonAvailability() {
+        const validName = byId("driverName").value.trim().length > 0;
+        const validPin = /^\d{4,5}$/.test(byId("turnPin").value);
+        byId("startButton").disabled = startInProgress || Boolean(driverRecord) || !validName || !validPin;
+      }
+
+      function setStartAttemptPending(pending) {
+        startInProgress = pending;
+        byId("driverName").readOnly = pending || Boolean(driverRecord);
+        byId("turnPin").disabled = pending || Boolean(driverRecord);
+        updateStartButtonAvailability();
+      }
+
+      function setConnection(online) {
+        byId("connection").classList.toggle("online", online);
+        byId("connectionText").textContent = online ? "Turno ativo" : "Offline";
+      }
+
+      function historyTimestamp(order) {
+        return order.retornou_em || order.entregue_em || order.criada_em;
+      }
+
+      function historyPeriodStart(period, now) {
+        const start = new Date(now);
+        if (period === "day") {
+          start.setHours(0, 0, 0, 0);
+        } else if (period === "week") {
+          start.setTime(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        } else {
+          start.setDate(1);
+          start.setHours(0, 0, 0, 0);
+        }
+        return start;
+      }
+
+      function formatMoney(value) {
+        return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
+      }
+
+      async function loadHistory() {
+        const name = byId("driverName").value.trim();
+        const list = byId("motoboyHistoryList");
+        const version = ++historyLoadVersion;
+        if (!name) {
+          historyOrders = [];
+          byId("historyTotal").textContent = formatMoney(0);
+          byId("historyCount").textContent = "0 entregas";
+          list.innerHTML = '<div class="empty">Informe seu nome para consultar seu histórico.</div>';
+          return;
+        }
+        historyOrders = [];
+        list.innerHTML = '<div class="empty">Carregando histórico...</div>';
+        const { data, error } = await client.from("comandas")
+          .select("numero, valor, criada_em, entregue_em, retornou_em, status")
+          .eq("motoboy_nome", name)
+          .in("status", ["entregue", "retornando", "concluido"])
+          .order("criada_em", { ascending: false });
+        if (version !== historyLoadVersion) return;
+        if (error) {
+          console.error("Erro ao carregar o histórico do motoboy:", error);
+          byId("historyTotal").textContent = formatMoney(0);
+          byId("historyCount").textContent = "—";
+          list.innerHTML = '<div class="empty">Não foi possível carregar o histórico. Tente novamente.</div>';
+          return;
+        }
+        historyOrders = data || [];
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const now = new Date();
+        const start = historyPeriodStart(historyPeriod, now);
+        const visibleOrders = historyOrders.filter((order) => {
+          const timestamp = historyTimestamp(order);
+          if (!timestamp) return false;
+          const completedAt = new Date(timestamp);
+          return !Number.isNaN(completedAt.getTime()) && completedAt >= start && completedAt <= now;
+        });
+        const total = visibleOrders.reduce((sum, order) => sum + (Number(order.valor) || 0), 0);
+        byId("historyTotal").textContent = formatMoney(total);
+        byId("historyCount").textContent = visibleOrders.length + (visibleOrders.length === 1 ? " entrega" : " entregas");
+        const list = byId("motoboyHistoryList");
+        if (!visibleOrders.length) {
+          list.innerHTML = '<div class="empty">Nenhuma entrega neste período.</div>';
+          return;
+        }
+        const dateOptions = { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" };
+        list.innerHTML = '<div class="history-row header"><span>Comanda</span><span>Data/Hora</span><span style="text-align:right">Valor</span></div>' +
+          visibleOrders.map((order) => {
+            const timestamp = historyTimestamp(order);
+            return '<div class="history-row"><span class="history-order">#' + escapeHtml(order.numero) + '</span>' +
+              '<span class="history-date">' + escapeHtml(new Date(timestamp).toLocaleString("pt-BR", dateOptions)) + '</span>' +
+              '<span class="history-value">' + escapeHtml(formatMoney(order.valor)) + '</span></div>';
+          }).join("");
+      }
+
+      function initializeMap() {
+        if (map) return;
+        map = L.map("map", { scrollWheelZoom: true }).setView([storeLocation.lat, storeLocation.lng], 14);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          referrerPolicy: "origin"
+        }).addTo(map);
+        L.marker([storeLocation.lat, storeLocation.lng], {
+          icon: L.divIcon({ className: "", html: '<div class="store-pin">🏠</div>', iconSize: [38, 38], iconAnchor: [19, 34] })
+        }).addTo(map).bindPopup("<strong>TecnoRota Base</strong><br>" + escapeHtml(storeAddress));
+      }
+
+      function restoreSoundPreference() {
+        try {
+          const savedSound = localStorage.getItem(soundStorageKey);
+          if (["standard", "double", "high"].includes(savedSound)) {
+            byId("notificationSound").value = savedSound;
+          }
+        } catch (error) {
+          console.warn("Não foi possível recuperar a preferência de som:", error);
+        }
+      }
+
+      function saveSoundPreference(sound) {
+        try {
+          localStorage.setItem(soundStorageKey, sound);
+          byId("soundHelp").textContent = "Preferência salva neste celular.";
+        } catch (error) {
+          console.warn("Não foi possível salvar a preferência de som:", error);
+          byId("soundHelp").textContent = "Não foi possível salvar a preferência.";
+        }
+      }
+
+      async function playNotificationSound() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          byId("soundHelp").textContent = "Áudio Web não está disponível neste navegador.";
+          return;
+        }
+        const tones = {
+          standard: [{ frequency: 880, duration: 0.2, gap: 0.04 }],
+          double: [
+            { frequency: 784, duration: 0.13, gap: 0.1 },
+            { frequency: 1046, duration: 0.16, gap: 0 }
+          ],
+          high: [{ frequency: 1397, duration: 0.24, gap: 0.04 }]
+        };
+        try {
+          audioContext = audioContext || new AudioContextClass();
+          if (audioContext.state === "suspended") await audioContext.resume();
+          const pattern = tones[byId("notificationSound").value] || tones.standard;
+          let startAt = audioContext.currentTime + 0.02;
+          pattern.forEach((tone) => {
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(tone.frequency, startAt);
+            gain.gain.setValueAtTime(0.001, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.2, startAt + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, startAt + tone.duration);
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start(startAt);
+            oscillator.stop(startAt + tone.duration + 0.02);
+            startAt += tone.duration + tone.gap;
+          });
+          byId("soundHelp").textContent = "Som reproduzido.";
+        } catch (error) {
+          console.error("Não foi possível tocar o alerta sonoro:", error);
+          byId("soundHelp").textContent = "Não foi possível reproduzir o som.";
+        }
+      }
+
+      function playAlert() {
+        playNotificationSound();
+        if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+      }
+
+      function enableAudio() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        try {
+          audioContext = audioContext || new AudioContextClass();
+          audioContext.resume().catch((error) => console.warn("Áudio não foi habilitado:", error));
+        } catch (error) {
+          console.warn("Áudio não foi habilitado:", error);
+        }
+      }
+
+      async function loadOrders() {
+        if (!driverRecord || !client) return;
+        const version = ++orderLoadVersion;
+        const { data, error } = await client.from("comandas")
+          .select("*")
+          .eq("motoboy_id", driverRecord.id)
+          .in("status", ["em_entrega", "retornando"])
+          .order("despachado_em", { ascending: true, nullsFirst: false });
+        if (version !== orderLoadVersion) return;
+        if (error) {
+          console.error("Erro ao carregar as comandas do motoboy:", error);
+          setStatus("Não foi possível carregar as comandas. Confira a conexão e o SQL atualizado.", "error");
+          return;
+        }
+
+        const rows = data || [];
+        const incoming = loadedOrdersOnce
+          ? rows.filter((order) => order.status === "em_entrega" && !knownOrderIds.has(order.id))
+          : [];
+        knownOrderIds = new Set(rows.filter((order) => order.status === "em_entrega").map((order) => order.id));
+        orders = rows;
+        loadedOrdersOnce = true;
+
+        const activeOrder = rows.find((order) => order.status === "em_entrega") || rows[0];
+        currentTripId = activeOrder ? activeOrder.saida_id || null : null;
+        renderOrders();
+        await drawRoute();
+        if (currentTab === "history") await loadHistory();
+        if (incoming.length) {
+          playAlert();
+          notify(incoming.length === 1 ? "Nova comanda recebida para sua rota." : incoming.length + " novas comandas recebidas.");
+        }
+      }
+
+      function subscribeOrders() {
+        if (orderChannel) client.removeChannel(orderChannel);
+        orderChannel = client.channel("motoboy-comandas-" + driverRecord.id)
+          .on("postgres_changes", {
+            event: "*",
+            schema: "public",
+            table: "comandas",
+            filter: "motoboy_id=eq." + driverRecord.id
+          }, loadOrders)
+          .subscribe((status) => {
+            if (status === "SUBSCRIBED") {
+              setConnection(true);
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              setConnection(false);
+              setStatus("Conexão em tempo real indisponível. Tentando reconectar.", "error");
+            }
+          });
+      }
+
+      function handleDriverStatusChange(payload) {
+        if (!driverRecord || localTurnEndInProgress || remoteTurnEndInProgress) return;
+        const record = payload.eventType === "DELETE" ? payload.old : payload.new;
+        if (!record || record.id !== driverRecord.id) return;
+        const status = String(record.status || "").toLowerCase();
+        if (payload.eventType === "DELETE" || status === "offline" || status === "bloqueado") {
+          endTurnByStore();
+        }
+      }
+
+      function subscribeDriverStatus() {
+        if (driverChannel) client.removeChannel(driverChannel);
+        const watchedDriverId = driverRecord.id;
+        driverChannel = client.channel("motoboy-status-" + watchedDriverId)
+          .on("postgres_changes", {
+            event: "UPDATE",
+            schema: "public",
+            table: "motoboys",
+            filter: "id=eq." + watchedDriverId
+          }, handleDriverStatusChange)
+          .on("postgres_changes", {
+            event: "DELETE",
+            schema: "public",
+            table: "motoboys"
+          }, handleDriverStatusChange)
+          .subscribe(async (status) => {
+            if (!driverRecord || driverRecord.id !== watchedDriverId) return;
+            if (status === "SUBSCRIBED") {
+              setConnection(true);
+              const { data, error } = await client.from("motoboys")
+                .select("id, status")
+                .eq("id", watchedDriverId)
+                .maybeSingle();
+              if (!driverRecord || driverRecord.id !== watchedDriverId || localTurnEndInProgress) return;
+              if (error) {
+                console.error("Não foi possível confirmar o estado do turno:", error);
+                setStatus("Turno ativo, mas não foi possível confirmar o monitoramento remoto.", "error");
+                return;
+              }
+              if (!data || ["offline", "bloqueado"].includes(String(data.status || "").toLowerCase())) {
+                endTurnByStore();
+              }
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              setConnection(false);
+              setStatus("Monitoramento remoto indisponível. Verifique a conexão.", "error");
+            }
+          });
+      }
+
+      function startLocationTracking() {
+        if (!navigator.geolocation) {
+          setStatus("GPS indisponível. Abra esta página em HTTPS e permita a localização; o turno segue ativo.", "error");
+          return;
+        }
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        watchId = navigator.geolocation.watchPosition((position) => {
+          currentPosition = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+            accuracy: position.coords.accuracy
+          };
+          renderPosition();
+          sendGpsPosition();
+          drawRoute();
+          setStatus("GPS ativo · precisão aproximada de " + Math.round(currentPosition.accuracy) + " m.", "success");
+        }, (error) => {
+          const messages = {
+            1: "Permita o acesso à localização para compartilhar seu GPS.",
+            2: "A localização está temporariamente indisponível.",
+            3: "A localização demorou demais para responder."
+          };
+          setStatus(messages[error.code] || "Não foi possível obter sua localização.", "error");
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+
+        clearInterval(gpsInterval);
+        gpsInterval = setInterval(sendGpsPosition, 10000);
+      }
+
+      async function sendGpsPosition() {
+        if (!driverRecord || !currentPosition || Date.now() - lastGpsSavedAt < 9500) return;
+        lastGpsSavedAt = Date.now();
+        const { error } = await client.from("motoboys").update({
+          lat: currentPosition.lat,
+          lng: currentPosition.lng,
+          ultima_atualizacao: new Date().toISOString()
+        }).eq("id", driverRecord.id);
+        if (error) {
+          console.error("Erro ao atualizar a posição do motoboy:", error);
+          setStatus("GPS ativo, mas a posição não foi salva. Verifique a conexão.", "error");
+        }
+      }
+
+      function renderPosition() {
+        if (!map || !currentPosition) return;
+        const point = [currentPosition.lat, currentPosition.lng];
+        if (!positionMarker) {
+          positionMarker = L.marker(point, {
+            icon: L.divIcon({ className: "", html: '<div class="gps-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] })
+          }).addTo(map).bindPopup("Sua localização");
+        } else {
+          positionMarker.setLatLng(point);
+        }
+      }
+
+      async function drawRoute() {
+        if (!map) return;
+        const version = ++routeRequestVersion;
+        orderMarkers.forEach((marker) => map.removeLayer(marker));
+        orderMarkers = [];
+        if (routeLayer) {
+          map.removeLayer(routeLayer);
+          routeLayer = null;
+        }
+
+        const stops = orders.filter((order) =>
+          order.status === "em_entrega" && Number.isFinite(Number(order.lat)) && Number.isFinite(Number(order.lng))
+        );
+        byId("routeCount").textContent = stops.length + (stops.length === 1 ? " parada" : " paradas");
+        stops.forEach((order) => {
+          const marker = L.marker([Number(order.lat), Number(order.lng)], {
+            icon: L.divIcon({
+              className: "",
+              html: '<div class="destination-pin"><span>#' + escapeHtml(order.numero) + '</span></div>',
+              iconSize: [33, 33],
+              iconAnchor: [16, 33]
+            })
+          }).addTo(map).bindPopup("<strong>Comanda #" + escapeHtml(order.numero) + "</strong><br>" +
+            escapeHtml(order.cliente) + "<br>" + escapeHtml(order.endereco));
+          orderMarkers.push(marker);
+        });
+        if (!stops.length || !currentPosition) return;
+
+        const points = [currentPosition.lng + "," + currentPosition.lat]
+          .concat(stops.map((order) => Number(order.lng) + "," + Number(order.lat)));
+        const service = points.length > 2 ? "trip" : "route";
+        const options = service === "trip"
+          ? "roundtrip=false&source=first&destination=last&overview=full&geometries=geojson"
+          : "overview=full&geometries=geojson";
+        const url = "https://router.project-osrm.org/" + service + "/v1/driving/" + points.join(";") + "?" + options;
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("OSRM respondeu com HTTP " + response.status);
+          const result = await response.json();
+          if (version !== routeRequestVersion) return;
+          const route = (result.trips && result.trips[0]) || (result.routes && result.routes[0]);
+          if (!route || !route.geometry) throw new Error(result.message || "Rota não encontrada.");
+          routeLayer = L.geoJSON(route.geometry, {
+            style: { color: "#EA580C", weight: 5, opacity: .88 }
+          }).addTo(map);
+          const group = L.featureGroup([routeLayer].concat(orderMarkers));
+          if (positionMarker) group.addLayer(positionMarker);
+          map.fitBounds(group.getBounds().pad(.12), { maxZoom: 15 });
+        } catch (error) {
+          console.error("Erro ao calcular a rota OSRM:", error);
+          setStatus("Não foi possível calcular a rota. Confira os endereços e a conexão.", "error");
+        }
+      }
+
+      function renderOrders() {
+        const list = byId("orderList");
+        const active = orders.filter((order) => order.status === "em_entrega");
+        const returning = orders.filter((order) => order.status === "retornando");
+        const routeOrders = currentTripId
+          ? orders.filter((order) => order.saida_id === currentTripId)
+          : orders.filter((order) => !order.saida_id);
+        byId("orderCount").textContent = String(routeOrders.length);
+        byId("ordersHelp").textContent = routeOrders.length
+          ? "Acompanhe as paradas desta saída e atualize cada entrega."
+          : "As entregas aparecem quando o caixa despachar sua rota.";
+
+        if (!routeOrders.length) {
+          list.innerHTML = '<div class="empty">Nenhuma corrida ativa. Inicie o turno e aguarde o despacho.</div>';
+          byId("finishRouteButton").classList.add("hidden");
+          return;
+        }
+        list.innerHTML = routeOrders.map((order) => {
+          const delivered = order.status === "retornando";
+          const mapsUrl = "https://www.google.com/maps/dir/?api=1&destination=" +
+            encodeURIComponent(order.lat + "," + order.lng) + "&travelmode=driving";
+          const wazeUrl = "https://waze.com/ul?ll=" + encodeURIComponent(order.lat + "," + order.lng) + "&navigate=yes";
+          return '<article class="order-card">' +
+            '<div class="order-top"><div><div class="order-number">Comanda #' + escapeHtml(order.numero) + '</div>' +
+            '<div class="order-customer">' + escapeHtml(order.cliente) + '</div></div>' +
+            '<span class="order-status ' + (delivered ? "returning" : "") + '">' +
+            (delivered ? "ENTREGUE · RETORNANDO" : "EM ENTREGA") + '</span></div>' +
+            '<div class="order-address">' + escapeHtml(order.endereco) + '</div>' +
+            '<div class="nav-label">Abrir no Waze / Maps</div>' +
+            '<div class="nav-links"><a class="nav-link" href="' + wazeUrl + '" target="_blank" rel="noopener noreferrer">Waze</a>' +
+            '<a class="nav-link" href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer">Google Maps</a></div>' +
+            (delivered ? "" : '<button class="button button-green deliver-button" data-order-id="' +
+              escapeHtml(order.id) + '" type="button">Marcar como Entregue</button>') +
+            '</article>';
+        }).join("");
+
+        list.querySelectorAll(".deliver-button").forEach((button) => {
+          button.addEventListener("click", () => markDelivered(button));
+        });
+        const canFinishRoute = active.length === 0 && returning.length > 0 &&
+          routeOrders.every((order) => order.status === "retornando");
+        byId("finishRouteButton").classList.toggle("hidden", !canFinishRoute);
+      }
+
+      async function markDelivered(button) {
+        button.disabled = true;
+        const deliveredAt = new Date().toISOString();
+        const { data, error } = await client.from("comandas").update({
+          status: "retornando",
+          entregue_em: deliveredAt
+        }).eq("id", button.dataset.orderId)
+          .eq("motoboy_id", driverRecord.id)
+          .eq("status", "em_entrega")
+          .select("id")
+          .maybeSingle();
+        button.disabled = false;
+        if (error || !data) {
+          console.error("Erro ao marcar a comanda como entregue:", error || "Status da comanda já foi alterado.");
+          notify("Não foi possível atualizar a entrega. Sincronize e tente novamente.");
+          return;
+        }
+        notify("Entrega registrada. Quando concluir a saída, confirme o retorno à loja.");
+        await loadOrders();
+      }
+
+      async function finishRoute() {
+        const routeOrders = currentTripId
+          ? orders.filter((order) => order.saida_id === currentTripId)
+          : orders.filter((order) => !order.saida_id);
+        if (!routeOrders.length || routeOrders.some((order) => order.status !== "retornando")) {
+          notify("Conclua todas as entregas da saída antes de finalizar o retorno.");
+          return;
+        }
+        const button = byId("finishRouteButton");
+        button.disabled = true;
+        const returnedAt = new Date().toISOString();
+        let query = client.from("comandas").update({ status: "concluido", retornou_em: returnedAt })
+          .eq("motoboy_id", driverRecord.id)
+          .eq("status", "retornando");
+        query = currentTripId ? query.eq("saida_id", currentTripId) : query.is("saida_id", null);
+        const { error } = await query;
+        if (error) {
+          button.disabled = false;
+          console.error("Erro ao concluir o retorno à loja:", error);
+          notify("Não foi possível concluir o retorno. Tente novamente.");
+          return;
+        }
+
+        const { data: remaining, error: remainingError } = await client.from("comandas")
+          .select("id")
+          .eq("motoboy_id", driverRecord.id)
+          .in("status", ["em_entrega", "retornando"]);
+        if (remainingError) {
+          button.disabled = false;
+          console.error("Saída concluída, mas não foi possível verificar outras comandas:", remainingError);
+          notify("Saída concluída; não foi possível atualizar a fila do motoboy.");
+          await loadOrders();
+          return;
+        }
+        if (!remaining.length) {
+          const now = new Date().toISOString();
+          const { error: driverError } = await client.from("motoboys").update({
+            status: "disponivel",
+            fila_desde: now,
+            ultima_atualizacao: now
+          }).eq("id", driverRecord.id);
+          if (driverError) {
+            button.disabled = false;
+            console.error("Retorno concluído, mas não foi possível recolocar o motoboy na fila:", driverError);
+            notify("Retorno concluído, mas houve falha ao atualizar sua fila.");
+            await loadOrders();
+            return;
+          }
+          driverRecord.status = "disponivel";
+        }
+        currentTripId = null;
+        button.disabled = false;
+        notify(remaining.length ? "Saída concluída. Há outra rota ativa." : "Retorno confirmado. Você voltou para o fim da fila.");
+        await loadOrders();
+      }
+
+      async function requestWakeLock() {
+        if (!navigator.wakeLock || document.visibilityState !== "visible") return;
+        try {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        } catch (error) {
+          console.warn("Screen Wake Lock indisponível:", error);
+        }
+      }
+
+      async function startTurn() {
+        const name = byId("driverName").value.trim();
+        const enteredPin = byId("turnPin").value;
+        if (!name) {
+          setStatus("Digite seu nome para entrar na fila.", "error");
+          byId("driverName").focus();
+          return;
+        }
+        if (!/^\d{4,5}$/.test(enteredPin)) {
+          setStatus("Digite o PIN do turno com 4 ou 5 dígitos.", "error");
+          byId("turnPin").focus();
+          return;
+        }
+        try {
+          localStorage.setItem("tecnorota-motoboy-nome", name);
+        } catch (error) {
+          console.warn("Não foi possível salvar o nome no aparelho:", error);
+        }
+
+        const button = byId("startButton");
+        setStartAttemptPending(true);
+        enableAudio();
+        const { data: storeData, error: pinLookupError } = await client.from("config_loja")
+          .select("pin_turno")
+          .eq("id", 1)
+          .maybeSingle();
+        if (pinLookupError || !storeData) {
+          setStartAttemptPending(false);
+          console.error("Erro ao validar o PIN do turno:", pinLookupError || "Configuração config_loja id=1 não encontrada.");
+          setStatus("Não foi possível validar o PIN do turno. Confira o setup.sql e a conexão.", "error");
+          return;
+        }
+        if (String(storeData.pin_turno) !== enteredPin) {
+          setStartAttemptPending(false);
+          setStatus("PIN incorreto. Solicite o PIN atual às atendentes.", "error");
+          byId("turnPin").focus();
+          return;
+        }
+
+        const { data: existing, error: lookupError } = await client.from("motoboys")
+          .select("*")
+          .eq("nome", name)
+          .maybeSingle();
+        if (lookupError) {
+          setStartAttemptPending(false);
+          console.error("Erro ao localizar cadastro do motoboy:", lookupError);
+          setStatus("Não foi possível localizar o motoboy. Confira se o nome é único.", "error");
+          return;
+        }
+        if (existing && String(existing.status || "").toLowerCase() === "bloqueado") {
+          setStartAttemptPending(false);
+          setStatus("Este cadastro está bloqueado pelo painel da loja.", "error");
+          return;
+        }
+        const now = new Date().toISOString();
+        if (existing) {
+          const preservingRoute = existing.status === "em_entrega";
+          const { data, error } = await client.from("motoboys").update({
+            status: preservingRoute ? "em_entrega" : "disponivel",
+            fila_desde: preservingRoute ? existing.fila_desde : now,
+            ultima_atualizacao: now
+          }).eq("id", existing.id).select("*").single();
+          if (error) {
+            setStartAttemptPending(false);
+            console.error("Erro ao iniciar o turno do motoboy:", error);
+            setStatus("Não foi possível iniciar o turno.", "error");
+            return;
+          }
+          driverRecord = data;
+        } else {
+          const { data, error } = await client.from("motoboys").insert({
+            nome: name,
+            status: "disponivel",
+            fila_desde: now,
+            ultima_atualizacao: now
+          }).select("*").single();
+          if (error) {
+            setStartAttemptPending(false);
+            console.error("Erro ao cadastrar o motoboy:", error);
+            setStatus("Não foi possível entrar na fila. Verifique sua conexão.", "error");
+            return;
+          }
+          driverRecord = data;
+        }
+
+        localTurnEndInProgress = false;
+        remoteTurnEndInProgress = false;
+        setStartAttemptPending(false);
+        byId("remoteTurnNotice").classList.add("hidden");
+        byId("activeRoutePanel").hidden = false;
+        byId("activeRoutePanel").classList.remove("hidden");
+        byId("turnPinGroup").classList.add("hidden");
+        byId("turnPin").value = "";
+        button.classList.add("hidden");
+        byId("endButton").classList.remove("hidden");
+        setConnection(true);
+        setStatus("Turno iniciado · você está na fila. Ative a localização quando solicitado.", "success");
+        await requestWakeLock();
+        startLocationTracking();
+        subscribeDriverStatus();
+        subscribeOrders();
+        if (map) setTimeout(() => map.invalidateSize(), 0);
+        await loadOrders();
+        if (audioContext) audioContext.resume().catch((error) => console.warn("Áudio não foi habilitado:", error));
+      }
+
+      async function cleanupActiveTurn() {
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+        if (gpsInterval !== null) clearInterval(gpsInterval);
+        gpsInterval = null;
+        byId("activeRoutePanel").hidden = true;
+        byId("activeRoutePanel").classList.add("hidden");
+        if (wakeLock) {
+          const currentWakeLock = wakeLock;
+          wakeLock = null;
+          try {
+            await currentWakeLock.release();
+          } catch (error) {
+            console.warn("Não foi possível liberar o bloqueio de tela:", error);
+          }
+        }
+
+        orderLoadVersion += 1;
+        routeRequestVersion += 1;
+        const channels = [orderChannel, driverChannel].filter(Boolean);
+        orderChannel = null;
+        driverChannel = null;
+        for (const channel of channels) {
+          try {
+            await client.removeChannel(channel);
+          } catch (error) {
+            console.warn("Não foi possível encerrar um canal Realtime:", error);
+          }
+        }
+
+        driverRecord = null;
+        orders = [];
+        currentTripId = null;
+        knownOrderIds.clear();
+        loadedOrdersOnce = false;
+        startInProgress = false;
+        byId("startButton").classList.remove("hidden");
+        byId("turnPinGroup").classList.remove("hidden");
+        byId("turnPin").value = "";
+        byId("turnPin").disabled = false;
+        byId("driverName").readOnly = false;
+        byId("endButton").disabled = false;
+        byId("endButton").classList.add("hidden");
+        updateStartButtonAvailability();
+        byId("remoteTurnNotice").textContent =
+          "Turno encerrado. Solicite o PIN do próximo turno às atendentes para entrar na fila.";
+        byId("remoteTurnNotice").classList.remove("hidden");
+        setConnection(false);
+        if (positionMarker && map) map.removeLayer(positionMarker);
+        positionMarker = null;
+        currentPosition = null;
+        lastGpsSavedAt = 0;
+        renderOrders();
+        await drawRoute();
+      }
+
+      async function endTurnByStore() {
+        if (!driverRecord || localTurnEndInProgress || remoteTurnEndInProgress) return;
+        remoteTurnEndInProgress = true;
+        const message = "Turno encerrado. Solicite o PIN do próximo turno às atendentes para entrar na fila.";
+        byId("remoteTurnNotice").textContent = message;
+        byId("remoteTurnNotice").classList.remove("hidden");
+        setStatus(message, "error");
+        notify("Seu turno foi encerrado pelo painel da loja");
+        await cleanupActiveTurn();
+        remoteTurnEndInProgress = false;
+      }
+
+      async function endTurn() {
+        if (!driverRecord || remoteTurnEndInProgress) return;
+        if (orders.length) {
+          notify("Conclua sua saída e confirme o retorno à loja antes de encerrar o turno.");
+          return;
+        }
+        const button = byId("endButton");
+        button.disabled = true;
+        localTurnEndInProgress = true;
+        const now = new Date().toISOString();
+        const { error } = await client.from("motoboys").update({
+          status: "offline",
+          ultima_atualizacao: now
+        }).eq("id", driverRecord.id);
+        if (error) {
+          localTurnEndInProgress = false;
+          button.disabled = false;
+          console.error("Erro ao encerrar o turno:", error);
+          notify("Não foi possível encerrar o turno.");
+          const { data: current, error: statusError } = await client.from("motoboys")
+            .select("id, status")
+            .eq("id", driverRecord.id)
+            .maybeSingle();
+          if (statusError) {
+            console.error("Não foi possível confirmar o estado do turno após a falha:", statusError);
+          } else if (!current || ["offline", "bloqueado"].includes(String(current.status || "").toLowerCase())) {
+            await endTurnByStore();
+          }
+          return;
+        }
+        const message = "Turno encerrado. Solicite o PIN do próximo turno às atendentes para entrar na fila.";
+        setStatus(message, "error");
+        notify(message);
+        await cleanupActiveTurn();
+        localTurnEndInProgress = false;
+      }
+
+      byId("driverName").addEventListener("input", (event) => {
+        try {
+          localStorage.setItem("tecnorota-motoboy-nome", event.target.value);
+        } catch (error) {
+          console.warn("Não foi possível salvar o nome no aparelho:", error);
+        }
+        updateStartButtonAvailability();
+      });
+      byId("turnPin").addEventListener("input", (event) => {
+        event.target.value = event.target.value.replace(/\D/g, "").slice(0, 5);
+        updateStartButtonAvailability();
+      });
+      restoreSoundPreference();
+      byId("notificationSound").addEventListener("change", (event) => {
+        saveSoundPreference(event.target.value);
+      });
+      byId("testSoundButton").addEventListener("click", () => {
+        playNotificationSound();
+      });
+      byId("routeTab").addEventListener("click", () => {
+        currentTab = "route";
+        byId("routeTab").setAttribute("aria-selected", "true");
+        byId("historyTab").setAttribute("aria-selected", "false");
+        byId("routeView").hidden = false;
+        byId("routeView").classList.remove("hidden");
+        byId("historyView").hidden = true;
+        byId("historyView").classList.add("hidden");
+        if (map) setTimeout(() => map.invalidateSize(), 0);
+      });
+      byId("historyTab").addEventListener("click", () => {
+        currentTab = "history";
+        byId("routeTab").setAttribute("aria-selected", "false");
+        byId("historyTab").setAttribute("aria-selected", "true");
+        byId("routeView").hidden = true;
+        byId("routeView").classList.add("hidden");
+        byId("historyView").hidden = false;
+        byId("historyView").classList.remove("hidden");
+        loadHistory();
+      });
+      document.querySelectorAll("[data-history-period]").forEach((button) => {
+        button.addEventListener("click", () => {
+          historyPeriod = button.dataset.historyPeriod;
+          document.querySelectorAll("[data-history-period]").forEach((filterButton) => {
+            filterButton.setAttribute("aria-pressed", String(filterButton === button));
+          });
+          renderHistory();
+        });
+      });
+      byId("driverName").addEventListener("change", () => {
+        if (currentTab === "history") loadHistory();
+      });
+      byId("startButton").addEventListener("click", startTurn);
+      byId("endButton").addEventListener("click", endTurn);
+      byId("finishRouteButton").addEventListener("click", finishRoute);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && driverRecord) requestWakeLock();
+      });
+
+      try {
+        byId("driverName").value = localStorage.getItem("tecnorota-motoboy-nome") || "";
+      } catch (error) {
+        console.warn("Não foi possível recuperar o nome salvo no aparelho:", error);
+      }
+      updateStartButtonAvailability();
+
+      if (!configured || !window.supabase || !window.L) {
+        byId("configOverlay").classList.remove("hidden");
+        if (configured && (!window.supabase || !window.L)) {
+          byId("configOverlay").querySelector("p").textContent =
+            "Não foi possível carregar as bibliotecas do Supabase ou do Leaflet. Verifique a conexão e recarregue.";
+        }
+        return;
+      }
+
+      client = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY);
+      initializeMap();
+      setTimeout(() => map.invalidateSize(), 100);
+    })();
+  </script>
+</body>
+</html>

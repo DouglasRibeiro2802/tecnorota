@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7A1809">
+  <title>TecnoRota | Painel do Caixa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      color-scheme: light;
+      --wine: #7A1809;
+      --wine-dark: #5C1005;
+      --gold: #EAB308;
+      --orange: #EA580C;
+      --orange-dark: #c2410c;
+      --ink: #292524;
+      --muted: #78716c;
+      --line: #e7e5e4;
+      --paper: #fff;
+      --canvas: #f5f3f0;
+      --green: #15803d;
+      --red: #b91c1c;
+      font-family: "DM Sans", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(18px, 3vw, 42px);
+      color: white;
+      background: var(--wine);
+      box-shadow: 0 3px 14px #3f0c0733;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid #eab30877;
+      border-radius: 13px;
+      color: var(--gold);
+      font-size: 22px;
+      font-weight: 800;
+      background: #5c1005;
+    }
+    .brand-name { margin: 0; color: var(--gold); font-size: 25px; line-height: 1; letter-spacing: -.7px; }
+    .brand-subtitle { margin: 5px 0 0; color: #f5d6ce; font-size: 11px; letter-spacing: 1.15px; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+    .user-label { color: #f5d6ce; font-size: 12px; }
+
+    .button {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform .15s, background .15s, box-shadow .15s;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #f59e0b99;
+      outline-offset: 2px;
+    }
+    .button-primary { color: white; background: var(--orange); box-shadow: 0 3px 8px #ea580c33; }
+    .button-primary:hover { background: var(--orange-dark); }
+    .button-quiet { color: white; border: 1px solid #ffffff50; background: #ffffff12; }
+    .button-quiet:hover { background: #ffffff24; }
+    .button-tertiary { min-height: 34px; padding: 7px 10px; color: #f8e9ae; border: 1px solid #eab30866; background: #5c100566; font-size: 11px; }
+    .button-tertiary:hover { background: #5c1005; }
+    .button-light { color: var(--wine); background: #fff7ed; border: 1px solid #fed7aa; }
+    .button-small { min-height: 30px; padding: 5px 9px; font-size: 11px; }
+    .button:disabled { cursor: not-allowed; opacity: .58; transform: none; }
+
+    .page { width: min(1600px, 100%); margin: 0 auto; padding: 22px clamp(14px, 2.2vw, 32px) 28px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .page-heading h2 { margin: 0; color: var(--wine-dark); font-size: clamp(20px, 2.2vw, 27px); letter-spacing: -.6px; }
+    .page-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .live-badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; color: #166534; border: 1px solid #bbf7d0; border-radius: 999px; background: #f0fdf4; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #22c55e22; }
+
+    .tabs { display: flex; gap: 6px; margin: 0 0 16px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: #ebe8e5; }
+    .tab-button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; color: #57534e; border: 0; border-radius: 8px; background: transparent; font-size: 12px; font-weight: 800; }
+    .tab-button[aria-selected="true"] { color: var(--wine-dark); background: white; box-shadow: 0 1px 4px #29252417; }
+    .tab-count { min-width: 20px; padding: 3px 6px; color: white; border-radius: 999px; background: var(--orange); font-size: 10px; text-align: center; }
+    .time-panel { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 3px 12px #29252408; }
+    .time-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #f0eeec; }
+    .time-panel-header h3 { margin: 0; color: var(--wine-dark); font-size: 17px; }
+    .time-panel-header p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .time-active-count { display: flex; align-items: center; gap: 7px; padding: 7px 10px; color: #991b1b; border: 1px solid #fecaca; border-radius: 999px; background: #fef2f2; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .time-filters { display: flex; align-items: center; gap: 7px; padding: 12px 18px; border-bottom: 1px solid #f0eeec; flex-wrap: wrap; }
+    .filter-button { min-height: 32px; padding: 6px 11px; color: #57534e; border: 1px solid #e7e5e4; border-radius: 999px; background: white; font-size: 10px; font-weight: 700; }
+    .filter-button[aria-pressed="true"] { color: white; border-color: var(--wine); background: var(--wine); }
+    .history-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #f0eeec; background: linear-gradient(110deg, #fff7ed, #fff 72%); }
+    .history-total-label { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+    .history-total { margin-top: 4px; color: var(--wine); font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.7px; }
+    .history-count { padding: 7px 10px; color: #166534; border: 1px solid #bbf7d0; border-radius: 999px; background: #f0fdf4; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .history-driver-select { min-width: 190px; min-height: 34px; padding: 6px 10px; color: #44403c; border: 1px solid #d6d3d1; border-radius: 8px; background: white; font-size: 11px; }
+    .history-breakdown { display: flex; align-items: stretch; gap: 8px; padding: 12px 18px; border-bottom: 1px solid #f0eeec; flex-wrap: wrap; }
+    .history-driver-total { min-width: 150px; flex: 1; padding: 10px 12px; border: 1px solid #f0eeec; border-radius: 9px; background: #fff; }
+    .history-driver-total span { display: block; overflow: hidden; color: #57534e; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .history-driver-total strong { display: block; margin-top: 5px; color: var(--wine); font-size: 14px; }
+    .history-table { min-width: 560px; }
+    .history-empty { padding: 28px 16px !important; color: var(--muted); text-align: center; }
+    .time-table-wrap { overflow-x: auto; }
+    .time-table { width: 100%; min-width: 930px; border-collapse: collapse; text-align: left; }
+    .time-table th { padding: 11px 14px; color: #78716c; background: #fafaf9; font-size: 9px; font-weight: 800; letter-spacing: .55px; text-transform: uppercase; white-space: nowrap; }
+    .time-table td { padding: 12px 14px; border-top: 1px solid #f0eeec; vertical-align: middle; font-size: 11px; }
+    .time-order-number { color: var(--wine); font-weight: 800; white-space: nowrap; }
+    .time-customer { min-width: 130px; font-weight: 700; }
+    .time-subtext { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; font-weight: 400; }
+    .time-status { display: inline-block; padding: 5px 7px; border-radius: 999px; font-size: 9px; font-weight: 800; white-space: nowrap; }
+    .time-status.kitchen { color: #92400e; background: #fef3c7; }
+    .time-status.store { color: #92400e; background: #fef3c7; }
+    .time-status.road { color: #1d4ed8; background: #dbeafe; }
+    .time-status.returning { color: #7c2d12; background: #ffedd5; }
+    .time-status.done { color: #166534; background: #dcfce7; }
+    .timer { display: inline-flex; min-width: 71px; justify-content: center; padding: 6px 8px; border-radius: 7px; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .timer-green { color: #166534; background: #dcfce7; }
+    .timer-orange { color: #9a3412; background: #ffedd5; }
+    .timer-red { color: #991b1b; background: #fee2e2; animation: timer-pulse 1.4s ease-in-out infinite; }
+    @keyframes timer-pulse { 50% { box-shadow: 0 0 0 3px #ef444422; } }
+    .time-stage { min-width: 125px; }
+    .stage-timer { display: inline-flex; min-width: 79px; justify-content: center; padding: 7px 8px; border: 1px solid #d6d3d1; border-radius: 7px; color: #57534e; background: #f5f5f4; font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .stage-timer.running { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+    .stage-timer.stage-alert { color: #991b1b; border-color: #fca5a5; background: #fee2e2; animation: timer-pulse 1.4s ease-in-out infinite; }
+    .stage-empty { color: #a8a29e; }
+    .time-empty { padding: 34px 16px !important; color: var(--muted); text-align: center; }
+    .time-action { min-width: 150px; }
+
+    .layout { display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); align-items: start; gap: 18px; }
+    .sidebar { display: grid; gap: 15px; }
+    .card { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 3px 12px #29252408; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 17px 12px; border-bottom: 1px solid #f0eeec; }
+    .card-title { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--wine-dark); font-size: 15px; font-weight: 800; }
+    .card-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--orange); background: #fff7ed; font-size: 15px; }
+    .card-content { padding: 14px 17px 17px; }
+    .count { padding: 4px 8px; border-radius: 999px; color: var(--wine); background: #fef2f0; font-size: 11px; font-weight: 800; }
+
+    .driver-list, .order-list { display: grid; gap: 9px; }
+    .driver-row { display: grid; grid-template-columns: 35px minmax(0, 1fr) auto 30px; align-items: center; gap: 8px; padding: 10px; border: 1px solid #f0eeec; border-radius: 10px; background: #fff; }
+    .driver-row.is-next { border-color: #fed7aa; background: #fffaf5; box-shadow: inset 3px 0 var(--orange); }
+    .driver-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #f5f5f4; font-size: 18px; }
+    .driver-name { overflow: hidden; color: #292524; font-size: 12px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+    .driver-meta { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .driver-state { text-align: right; }
+    .driver-state strong { display: block; color: #166534; font-size: 10px; }
+    .driver-state small { display: block; margin-top: 4px; color: #a8a29e; font-size: 9px; }
+    .driver-state .on-route { color: var(--orange-dark); }
+    .driver-remove-button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: #b91c1c; border: 1px solid transparent; border-radius: 8px; background: transparent; }
+    .driver-remove-button:hover { border-color: #fecaca; background: #fef2f2; }
+    .driver-remove-button:disabled { cursor: wait; opacity: .5; }
+    .driver-remove-button svg { width: 15px; height: 15px; }
+    .turn-pin-badge { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 11px 12px; border: 1px solid #eab30877; border-radius: 10px; background: linear-gradient(110deg, #5c1005, #7a1809); }
+    .turn-pin-label { color: #f5d6ce; font-size: 9px; font-weight: 800; letter-spacing: .55px; text-transform: uppercase; }
+    .turn-pin-value { display: block; margin-top: 3px; color: var(--gold); font-size: 22px; font-weight: 800; letter-spacing: 2px; }
+    .turn-pin-button { min-height: 34px; padding: 7px 10px; color: #431407; border: 0; border-radius: 8px; background: var(--gold); font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .turn-pin-button:hover { background: #facc15; }
+    .turn-pin-button:disabled { cursor: wait; opacity: .6; }
+    .turn-pin-status { min-height: 13px; margin: -6px 0 10px; color: var(--muted); font-size: 9px; }
+    .section-label { margin: 0 0 8px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+    .empty { padding: 16px 10px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.55; }
+    .empty strong { color: #57534e; }
+    .divider { height: 1px; margin: 14px 0; background: #f0eeec; }
+    .field-label { display: block; margin: 0 0 6px; color: #57534e; font-size: 11px; font-weight: 700; }
+    .field { width: 100%; min-height: 40px; padding: 9px 11px; color: var(--ink); border: 1px solid #d6d3d1; border-radius: 8px; background: white; font-size: 13px; }
+    .field::placeholder { color: #a8a29e; }
+    .field-group + .field-group { margin-top: 12px; }
+    .field-help { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .dispatch-button { width: 100%; margin-top: 14px; min-height: 43px; font-size: 13px; }
+    .form-message { min-height: 15px; margin: 9px 0 0; color: var(--red); font-size: 11px; }
+
+    .order-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid #f0eeec; }
+    .order-row:last-child { padding-bottom: 0; border-bottom: 0; }
+    .order-number { color: var(--wine); font-size: 12px; font-weight: 800; }
+    .order-info { min-width: 0; }
+    .order-customer { overflow: hidden; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .order-address { overflow: hidden; margin-top: 3px; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .status { padding: 5px 7px; border-radius: 999px; font-size: 9px; font-weight: 800; white-space: nowrap; }
+    .status-kitchen { color: #92400e; background: #fef3c7; }
+    .status-waiting { color: #991b1b; background: #fee2e2; }
+    .status-delivery { color: #166534; background: #dcfce7; }
+    .order-list .empty { padding: 10px; }
+
+    .map-card { position: sticky; top: 14px; }
+    .map-header { padding: 14px 17px; }
+    .map-title-wrap { min-width: 0; }
+    .map-address { overflow: hidden; margin: 4px 0 0 37px; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .map-legend { display: flex; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #f0eeec; color: #57534e; font-size: 10px; flex-wrap: wrap; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; background: #dc2626; }
+    .legend-dot.green { background: #16a34a; }
+    .legend-dot.gold { background: var(--gold); }
+    #map { height: min(72vh, 760px); min-height: 520px; background: #e7e5e4; z-index: 1; }
+    .map-footer { display: flex; justify-content: space-between; gap: 10px; padding: 9px 15px; color: var(--muted); font-size: 10px; }
+    .leaflet-popup-content-wrapper { border-radius: 9px; }
+    .leaflet-popup-content { margin: 10px 12px; font-family: "DM Sans", Arial, sans-serif; font-size: 12px; }
+    .number-pin { display: grid; place-items: center; width: 38px; height: 38px; color: white; border: 3px solid white; border-radius: 50% 50% 50% 4px; box-shadow: 0 2px 8px #0004; font-size: 10px; font-weight: 800; transform: rotate(-45deg); }
+    .number-pin span { transform: rotate(45deg); }
+    .number-pin.waiting { background: #dc2626; }
+    .number-pin.delivery { background: #16a34a; }
+    .bike-pin { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid white; border-radius: 50%; background: var(--wine); box-shadow: 0 2px 8px #0004; font-size: 20px; }
+    .store-pin { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid #EAB308; border-radius: 14px; background: #7A1809; box-shadow: 0 3px 10px #0005; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 2000; max-width: min(360px, calc(100vw - 40px)); padding: 12px 15px; color: white; border-radius: 10px; background: #292524; box-shadow: 0 8px 26px #0003; font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .config-overlay { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; background: #1c1917bb; }
+    .hidden { display: none !important; }
+    .config-panel { max-width: 560px; padding: 26px; border-radius: 14px; color: var(--ink); background: white; line-height: 1.6; font-size: 13px; }
+    .config-panel h2 { margin-top: 0; color: var(--wine); }
+    .config-panel code { padding: 2px 5px; border-radius: 4px; background: #f5f5f4; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: minmax(290px, .85fr) minmax(0, 1.15fr); gap: 12px; }
+      .map-card { position: static; }
+      #map { height: 650px; min-height: 460px; }
+    }
+    @media (max-width: 720px) {
+      .topbar { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .top-actions { justify-content: flex-start; width: 100%; }
+      .top-actions .button { flex: 1 1 42%; }
+      #simulateDriverButton { flex-basis: 100%; }
+      .layout { grid-template-columns: 1fr; }
+      .map-card { grid-row: 1; }
+      #map { height: 55vh; min-height: 350px; }
+      .page { padding-top: 16px; }
+      .page-heading { align-items: flex-start; flex-direction: column; }
+      .tab-button { flex: 1; padding-inline: 8px; font-size: 10px; }
+      .time-panel-header { padding: 14px; }
+      .time-filters { padding-inline: 12px; }
+      .time-table th, .time-table td { padding-inline: 10px; }
+    }
+    @media (max-width: 400px) {
+      .brand-name { font-size: 23px; }
+      .top-actions { gap: 7px; }
+      .top-actions .button { padding-inline: 9px; font-size: 11px; }
+      .card-content { padding-inline: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">T</div>
+      <div>
+        <h1 class="brand-name">TecnoRota</h1>
+        <p class="brand-subtitle">Painel do Caixa · Atendimento</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="button button-primary" id="simulateButton" type="button">+ Simular Pedido Chegando</button>
+      <button class="button button-tertiary" id="simulateDriverButton" type="button">+ Simular Motoboy na Fila</button>
+      <button class="button button-quiet" id="resetButton" type="button">Resetar Demonstração</button>
+    </div>
+  </header>
+
+  <main class="page" id="app">
+    <div class="page-heading">
+      <div>
+        <h2>Central de entregas</h2>
+        <p>Pedidos, equipe e rotas em um só lugar.</p>
+      </div>
+      <div class="live-badge"><span class="live-dot"></span> Sincronização em tempo real</div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Seções do painel">
+      <button class="tab-button" id="mapTab" type="button" role="tab" aria-selected="true" aria-controls="mapView">Mapa &amp; Despacho</button>
+      <button class="tab-button" id="timeTab" type="button" role="tab" aria-selected="false" aria-controls="timeView">Tempo dos Pedidos <span class="tab-count" id="tabActiveCount">0</span></button>
+      <button class="tab-button" id="historyTab" type="button" role="tab" aria-selected="false" aria-controls="historyView">Histórico</button>
+    </nav>
+
+    <div class="layout" id="mapView" role="tabpanel" aria-labelledby="mapTab">
+      <aside class="sidebar">
+        <section class="card" aria-labelledby="queueTitle">
+          <div class="card-header">
+            <h3 class="card-title" id="queueTitle"><span class="card-icon" aria-hidden="true">🏍</span>Fila da Vez</h3>
+            <span class="count" id="driverCount">0 ativos</span>
+          </div>
+          <div class="card-content">
+            <div class="turn-pin-badge">
+              <div>
+                <span class="turn-pin-label">PIN do Turno Atual</span>
+                <strong class="turn-pin-value" id="currentTurnPin" aria-live="polite">—</strong>
+              </div>
+              <button class="turn-pin-button" id="generateTurnPinButton" type="button" disabled>Gerar Novo PIN</button>
+            </div>
+            <p class="turn-pin-status" id="turnPinStatus" role="status" aria-live="polite"></p>
+            <div class="driver-list" id="driverList"></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="dispatchTitle">
+          <div class="card-header">
+            <h3 class="card-title" id="dispatchTitle"><span class="card-icon" aria-hidden="true">🧭</span>Chamar / Despachar</h3>
+          </div>
+          <div class="card-content">
+            <form id="dispatchForm">
+              <div class="field-group">
+                <label class="field-label" for="orderNumbers">Números das comandas</label>
+                <input class="field" id="orderNumbers" inputmode="numeric" placeholder="Ex.: 101, 104" autocomplete="off">
+                <p class="field-help">Separe os números por vírgula para agrupar a rota.</p>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="driverSelect">Motoboy disponível</label>
+                <select class="field" id="driverSelect">
+                  <option value="">Carregando equipe...</option>
+                </select>
+              </div>
+              <button class="button button-primary dispatch-button" id="dispatchButton" type="submit">Despachar Rota</button>
+              <p class="form-message" id="dispatchMessage" role="status" aria-live="polite"></p>
+            </form>
+            <div class="divider"></div>
+            <p class="section-label">Comandas ativas</p>
+            <div class="order-list" id="orderList"></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="card map-card" aria-labelledby="mapTitle">
+        <div class="card-header map-header">
+          <div class="map-title-wrap">
+            <h3 class="card-title" id="mapTitle"><span class="card-icon" aria-hidden="true">📍</span>Mapa Principal</h3>
+            <p class="map-address">Av. Vital Brasil, 380 · Vila Açoreana · Poá - SP</p>
+          </div>
+          <span class="count" id="orderCount">0 pedidos</span>
+        </div>
+        <div class="map-legend" aria-label="Legenda do mapa">
+          <span class="legend-item"><span class="legend-dot"></span> Pronto para despacho</span>
+          <span class="legend-item"><span class="legend-dot green"></span> Em entrega</span>
+          <span class="legend-item"><span class="legend-dot gold"></span> Base TecnoRota</span>
+          <span class="legend-item">🏍 Motoboy ativo</span>
+        </div>
+        <div id="map" aria-label="Mapa das comandas e motoboys"></div>
+        <div class="map-footer"><span>Clique em um pedido pronto para adicioná-lo à rota.</span><span>&copy; OpenStreetMap</span></div>
+      </section>
+    </div>
+
+    <section class="time-panel hidden" id="timeView" role="tabpanel" aria-labelledby="timeTab" hidden>
+      <div class="time-panel-header">
+        <div>
+          <h3>Tempo dos Pedidos</h3>
+          <p>Pedidos criados hoje · o tempo segue correndo durante a entrega e o retorno.</p>
+        </div>
+        <div class="time-active-count"><span class="live-dot"></span><span id="timeActiveCount">0 pedidos ativos</span></div>
+      </div>
+      <div class="time-filters" role="group" aria-label="Filtrar pedidos por status">
+        <button class="filter-button" type="button" data-time-filter="all" aria-pressed="true">Todos</button>
+        <button class="filter-button" type="button" data-time-filter="active" aria-pressed="false">Em Andamento</button>
+        <button class="filter-button" type="button" data-time-filter="late" aria-pressed="false">Atrasados +35min</button>
+        <button class="filter-button" type="button" data-time-filter="done" aria-pressed="false">Concluídos</button>
+      </div>
+      <div class="time-table-wrap">
+        <table class="time-table">
+          <thead>
+            <tr><th>Comanda</th><th>Cliente / Pedido</th><th>Motoboy</th><th>Status</th><th>Cozinha</th><th>Balcão / Espera</th><th>Rua / Entrega</th><th>Ação</th></tr>
+          </thead>
+          <tbody id="timeOrdersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="time-panel hidden" id="historyView" role="tabpanel" aria-labelledby="historyTab" hidden>
+      <div class="time-panel-header">
+        <div>
+          <h3>Histórico e Faturamento</h3>
+          <p>Entregas do período selecionado · fechamento por motoboy.</p>
+        </div>
+        <div class="history-count" id="historyCount">0 entregas</div>
+      </div>
+      <div class="history-summary">
+        <div>
+          <div class="history-total-label">Total geral realizado</div>
+          <div class="history-total" id="historyTotal">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="time-filters" role="group" aria-label="Filtrar histórico por período">
+        <button class="filter-button" type="button" data-history-period="day" aria-pressed="true">Hoje</button>
+        <button class="filter-button" type="button" data-history-period="week" aria-pressed="false">Semana</button>
+        <button class="filter-button" type="button" data-history-period="month" aria-pressed="false">Mês</button>
+        <select class="history-driver-select" id="historyDriverFilter" aria-label="Filtrar por motoboy">
+          <option value="all">Todos os Motoboys</option>
+        </select>
+      </div>
+      <div class="history-breakdown" id="historyDriverSummary"></div>
+      <div class="time-table-wrap">
+        <table class="time-table history-table">
+          <thead><tr><th>Comanda</th><th>Motoboy</th><th>Data/Hora</th><th>Valor</th></tr></thead>
+          <tbody id="historyOrdersBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="config-overlay hidden" id="configOverlay">
+    <section class="config-panel">
+      <h2>Configure o Supabase</h2>
+      <p>Antes de abrir o painel, informe as credenciais do projeto em <code>config.js</code>:</p>
+      <ol>
+        <li>Substitua <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> pelos valores de Project Settings → API.</li>
+        <li>Execute o arquivo <code>setup.sql</code> no SQL Editor do projeto.</li>
+        <li>Cadastre os motoboys na tabela <code>motoboys</code>.</li>
+      </ol>
+      <p><strong>Atenção:</strong> o acesso público permite que qualquer pessoa com essas credenciais consulte, altere ou apague os dados das tabelas.</p>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const config = window.TECNOROTA_CONFIG;
+      const configured = config
+        && /^https:\/\/.+\.supabase\.co$/.test(config.SUPABASE_URL)
+        && config.SUPABASE_ANON_KEY
+        && !config.SUPABASE_ANON_KEY.includes("SUA_");
+      const byId = (id) => document.getElementById(id);
+      const toast = byId("toast");
+      const neighborhoods = [
+        { nome: "Calmon Viana", endereco: "Rua Coronel Benedito de Almeida, Calmon Viana, Poá - SP", lat: -23.5298, lng: -46.3322 },
+        { nome: "Vila Varela", endereco: "Rua Deputado Nelson Fernandes, Vila Varela, Poá - SP", lat: -23.5260, lng: -46.3617 },
+        { nome: "Jardim Nova Poá", endereco: "Rua Capitão Pedro Esperidião Hoffer, Jardim Nova Poá, Poá - SP", lat: -23.5352, lng: -46.3520 },
+        { nome: "Centro", endereco: "Rua Dez de Novembro, Centro, Poá - SP", lat: -23.5281, lng: -46.3444 },
+        { nome: "Cidade Kemel", endereco: "Rua Pedro Latuf Cury, Cidade Kemel, Poá - SP", lat: -23.5166, lng: -46.3732 }
+      ];
+      let client;
+      let map;
+      let orderMarkers = [];
+      let driverMarkers = [];
+      let orders = [];
+      let shiftOrders = [];
+      let drivers = [];
+      let storeConfig = null;
+      let timeFilter = "all";
+      let historyOrders = [];
+      let historyPeriod = "day";
+      let historyDriverFilter = "all";
+      let currentTab = "map";
+      let historyLoadVersion = 0;
+      let toastTimer;
+      let refreshTimer;
+
+      function notify(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+      }
+
+      function initializeMap() {
+        if (map) {
+          setTimeout(() => map.invalidateSize(), 0);
+          return;
+        }
+        map = L.map("map", { scrollWheelZoom: true }).setView([config.LOJA_LAT, config.LOJA_LNG], 14);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          referrerPolicy: 'origin'
+        }).addTo(map);
+        L.marker([config.LOJA_LAT, config.LOJA_LNG], {
+          icon: L.divIcon({ className: "", html: '<div class="store-pin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L3 9V20C3 20.5523 3.44772 21 4 21H9V15H15V21H20C20.5523 21 21 20.5523 21 20V9L12 2Z" fill="#7A1809" stroke="#EAB308" stroke-width="2" stroke-linejoin="round"/><path d="M12 2L3 9H5L12 3.5L19 9H21L12 2Z" fill="#EAB308"/><rect x="10" y="15" width="4" height="6" fill="#EA580C"/><rect x="6" y="11" width="3" height="3" fill="#EAB308"/><rect x="15" y="11" width="3" height="3" fill="#EAB308"/></svg></div>', iconSize: [44, 44], iconAnchor: [22, 38] })
+        }).addTo(map).bindPopup("<strong>TecnoRota Base</strong><br>" + config.LOJA_ENDERECO);
+        setTimeout(() => map.invalidateSize(), 150);
+      }
+
+      function subscribeRealtime() {
+        client.removeAllChannels();
+        client.channel("tecnorota-painel")
+          .on("postgres_changes", { event: "*", schema: "public", table: "comandas" }, scheduleRefresh)
+          .on("postgres_changes", { event: "*", schema: "public", table: "motoboys" }, scheduleRefresh)
+          .on("postgres_changes", { event: "*", schema: "public", table: "config_loja" }, scheduleRefresh)
+          .subscribe((status) => {
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              notify("Falha na conexão em tempo real. Tentando sincronizar novamente.");
+            }
+          });
+      }
+
+      function scheduleRefresh() {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(refreshData, 180);
+      }
+
+      function startOfLocalDay() {
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        return start.toISOString();
+      }
+
+      async function refreshData() {
+        if (!client || !map) return;
+        const [ordersResult, shiftOrdersResult, driversResult, configResult] = await Promise.all([
+          client.from("comandas").select("*").in("status", ["cozinha", "aguardando", "em_entrega", "retornando"]).order("criada_em", { ascending: true }),
+          client.from("comandas").select("*").gte("criada_em", startOfLocalDay()).order("criada_em", { ascending: false }),
+          client.from("motoboys").select("*").in("status", ["disponivel", "em_entrega"]).order("fila_desde", { ascending: true, nullsFirst: false }),
+          client.from("config_loja").select("id, pin_turno").eq("id", 1).maybeSingle()
+        ]);
+        if (ordersResult.error || shiftOrdersResult.error || driversResult.error) {
+          const error = ordersResult.error || shiftOrdersResult.error || driversResult.error;
+          console.error("Erro ao carregar dados do painel:", error);
+          notify("Não foi possível carregar os dados. Confira o acesso e tente novamente.");
+          return;
+        }
+        orders = ordersResult.data || [];
+        shiftOrders = shiftOrdersResult.data || [];
+        drivers = driversResult.data || [];
+        if (configResult.error) {
+          console.error("Erro ao carregar o PIN do turno:", configResult.error);
+          storeConfig = null;
+          byId("turnPinStatus").textContent = "Não foi possível ler config_loja. Confira o setup.sql.";
+        } else {
+          storeConfig = configResult.data;
+          byId("turnPinStatus").textContent = storeConfig ? "" : "Configuração do turno não encontrada. Execute o setup.sql.";
+        }
+        render();
+        renderTimeOrders();
+        if (currentTab === "history") await loadHistory();
+      }
+
+      function renderDrivers() {
+        const list = byId("driverList");
+        const available = drivers.filter((driver) => driver.status !== "em_entrega");
+        const firstAvailable = available[0];
+        byId("driverCount").textContent = drivers.length + (drivers.length === 1 ? " ativo" : " ativos");
+
+        if (!drivers.length) {
+          list.innerHTML = '<div class="empty">Nenhum motoboy ativo.<br><strong>Cadastre a equipe na tabela motoboys.</strong></div>';
+        } else {
+          list.innerHTML = drivers.map((driver) => {
+            const isNext = firstAvailable && driver.id === firstAvailable.id;
+            const inDelivery = driver.status === "em_entrega";
+            const waitingMinutes = driver.fila_desde
+              ? Math.max(0, Math.floor((Date.now() - new Date(driver.fila_desde).getTime()) / 60000))
+              : 0;
+            return '<article class="driver-row ' + (isNext ? "is-next" : "") + '">' +
+              '<div class="driver-avatar" aria-hidden="true">🏍️</div>' +
+              '<div><div class="driver-name">' + escapeHtml(driver.nome) + (isNext ? " · DA VEZ" : "") + '</div>' +
+              '<div class="driver-meta">' + (inDelivery ? "Em rota agora" : "Na fila há " + waitingMinutes + " min") + '</div></div>' +
+              '<div class="driver-state"><strong class="' + (inDelivery ? "on-route" : "") + '">' +
+                  (inDelivery ? "EM ENTREGA" : isNext ? "PRÓXIMO" : "DISPONÍVEL") + '</strong>' +
+                  (inDelivery ? '<button class="button button-light button-small return-button" data-driver-id="' + escapeHtml(driver.id) + '" type="button">Iniciar retorno</button>' : "") +
+              '</div><button class="driver-remove-button" data-driver-id="' + escapeHtml(driver.id) +
+              '" type="button" aria-label="Remover ' + escapeHtml(driver.nome) + ' da fila" title="Remover da fila">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></article>';
+          }).join("");
+        }
+
+        const select = byId("driverSelect");
+        const selected = select.value;
+        const candidates = drivers.filter((driver) => driver.status !== "em_entrega");
+        select.innerHTML = '<option value="">Selecione o motoboy</option>' + candidates.map((driver) =>
+          '<option value="' + escapeHtml(driver.id) + '">' + escapeHtml(driver.nome) + (driver.id === (firstAvailable && firstAvailable.id) ? " · da vez" : "") + '</option>'
+        ).join("");
+        if (candidates.some((driver) => driver.id === selected)) select.value = selected;
+
+        list.querySelectorAll(".return-button").forEach((button) => {
+          button.addEventListener("click", () => returnDriver(button.dataset.driverId));
+        });
+        list.querySelectorAll(".driver-remove-button").forEach((button) => {
+          button.addEventListener("click", () => removeDriverFromQueue(button));
+        });
+      }
+
+      async function removeDriverFromQueue(button) {
+        const driver = drivers.find((item) => item.id === button.dataset.driverId);
+        if (!driver || !window.confirm("Marcar " + driver.nome + " como offline e removê-lo da fila? Comandas já despachadas continuarão atribuídas.")) return;
+
+        button.disabled = true;
+        const { error } = await client.from("motoboys").update({
+          status: "offline",
+          ultima_atualizacao: new Date().toISOString()
+        }).eq("id", driver.id);
+        button.disabled = false;
+        if (error) {
+          console.error("Erro ao remover o motoboy da fila:", error);
+          notify("Não foi possível remover " + driver.nome + " da fila: " + error.message);
+          return;
+        }
+        notify(driver.nome + " foi marcado como offline.");
+        await refreshData();
+      }
+
+      function renderOrders() {
+        const list = byId("orderList");
+        const mappedCount = orders.filter((order) => order.status !== "cozinha").length;
+        byId("orderCount").textContent = mappedCount + (mappedCount === 1 ? " pedido" : " pedidos");
+        if (!orders.length) {
+          list.innerHTML = '<div class="empty">Nenhuma comanda ativa no momento.</div>';
+        } else {
+          list.innerHTML = orders.map((order) => {
+            const kitchen = order.status === "cozinha";
+            const statusClass = kitchen ? "status-kitchen" : order.status === "aguardando" ? "status-waiting" : "status-delivery";
+            const label = kitchen ? "NA COZINHA" : order.status === "aguardando" ? "PRONTO · NA LOJA" :
+              order.status === "retornando" ? "RETORNANDO" : "EM ENTREGA";
+            return '<article class="order-row"><div class="order-number">#' + escapeHtml(order.numero) + '</div>' +
+              '<div class="order-info"><div class="order-customer">' + escapeHtml(order.cliente) + '</div>' +
+              '<div class="order-address">' + escapeHtml(order.endereco) + '</div></div>' +
+              '<span class="status ' + statusClass + '">' + label + '</span>' +
+              (kitchen ? '<button class="button button-primary button-small ready-button" data-order-id="' +
+                escapeHtml(order.id) + '" type="button">Pedido Pronto</button>' : '') + '</article>';
+          }).join("");
+        }
+        list.querySelectorAll(".ready-button").forEach((button) => {
+          button.addEventListener("click", () => markOrderReady(button));
+        });
+      }
+
+      async function markOrderReady(button) {
+        button.disabled = true;
+        const readyAt = new Date().toISOString();
+        const { data, error } = await client.from("comandas")
+          .update({ status: "aguardando", pronto_em: readyAt })
+          .eq("id", button.dataset.orderId)
+          .eq("status", "cozinha")
+          .select("id")
+          .maybeSingle();
+        button.disabled = false;
+        if (error || !data) {
+          console.error("Erro ao marcar o pedido como pronto:", error || "Status do pedido já foi alterado.");
+          notify("Não foi possível marcar o pedido como pronto.");
+          return;
+        }
+        notify("Pedido pronto para despacho.");
+        await refreshData();
+      }
+
+      function statusLabel(status) {
+        return {
+          cozinha: "Na Cozinha",
+          aguardando: "Na Loja",
+          em_entrega: "Em Entrega na Rua",
+          retornando: "Entregue / Retornando",
+          concluido: "Concluído na Loja"
+        }[status] || status;
+      }
+
+      function elapsedMilliseconds(order, now) {
+        const createdAt = new Date(order.criada_em).getTime();
+        const endedAt = order.status === "concluido" && order.retornou_em
+          ? new Date(order.retornou_em).getTime()
+          : now;
+        return Math.max(0, endedAt - createdAt);
+      }
+
+      function formatDuration(milliseconds) {
+        const seconds = Math.floor(milliseconds / 1000);
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remainder = seconds % 60;
+        return (hours ? String(hours).padStart(2, "0") + ":" : "") +
+          String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+      }
+
+      function timerClass(milliseconds) {
+        const minutes = milliseconds / 60000;
+        if (minutes > 40) return "timer-red";
+        if (minutes > 25) return "timer-orange";
+        return "timer-green";
+      }
+
+      function isActiveOrder(order) {
+        return order.status !== "concluido";
+      }
+
+      function getOrderStages(order) {
+        return [
+          {
+            key: "cozinha",
+            start: order.criada_em,
+            end: order.pronto_em,
+            running: order.status === "cozinha"
+          },
+          {
+            key: "balcao",
+            start: order.pronto_em,
+            end: order.despachado_em,
+            running: order.status === "aguardando"
+          },
+          {
+            key: "rua",
+            start: order.despachado_em,
+            end: order.entregue_em || (order.status === "concluido" ? order.retornou_em : null),
+            running: order.status === "em_entrega"
+          }
+        ];
+      }
+
+      function renderStageTimer(stage, now) {
+        if (!stage.start) return '<span class="stage-timer stage-empty">—</span>';
+        const start = new Date(stage.start).getTime();
+        const end = stage.end ? new Date(stage.end).getTime() : stage.running ? now : null;
+        if (end === null) return '<span class="stage-timer stage-empty">—</span>';
+        const elapsed = Math.max(0, end - start);
+        const alertClass = elapsed > 20 * 60000 ? " stage-alert" : stage.running ? " running" : "";
+        return '<span class="stage-timer' + alertClass + '" data-stage="' + stage.key +
+          '" data-stage-start="' + escapeHtml(stage.start) + '" data-stage-end="' +
+          escapeHtml(stage.end || "") + '" data-stage-running="' + String(stage.running) + '">' +
+          formatDuration(elapsed) + '</span>';
+      }
+
+      function renderTimeOrders() {
+        const activeCount = shiftOrders.filter(isActiveOrder).length;
+        byId("tabActiveCount").textContent = String(activeCount);
+        byId("timeActiveCount").textContent = activeCount + (activeCount === 1 ? " pedido ativo" : " pedidos ativos");
+
+        const now = Date.now();
+        const visibleOrders = shiftOrders.filter((order) => {
+          const elapsed = elapsedMilliseconds(order, now);
+          if (timeFilter === "active") return isActiveOrder(order);
+          if (timeFilter === "late") return isActiveOrder(order) && elapsed > 35 * 60000;
+          if (timeFilter === "done") return order.status === "concluido";
+          return true;
+        });
+        const body = byId("timeOrdersBody");
+        if (!visibleOrders.length) {
+          body.innerHTML = '<tr><td class="time-empty" colspan="8">Nenhum pedido corresponde a este filtro.</td></tr>';
+          return;
+        }
+
+        body.innerHTML = visibleOrders.map((order) => {
+          const stateClass = {
+            cozinha: "kitchen",
+            aguardando: "store",
+            em_entrega: "road",
+            retornando: "returning",
+            concluido: "done"
+          }[order.status] || "store";
+          const stages = getOrderStages(order);
+          let action = "";
+          if (order.status === "em_entrega") {
+            action = '<button class="button button-light button-small time-action" data-order-id="' +
+              escapeHtml(order.id) + '" data-current-status="em_entrega" data-next-status="retornando" type="button">Marcar entregue</button>';
+          } else if (order.status === "retornando") {
+            action = '<button class="button button-primary button-small time-action" data-order-id="' +
+              escapeHtml(order.id) + '" data-current-status="retornando" data-next-status="concluido" type="button">Confirmar volta à loja</button>';
+          } else if (order.status === "cozinha") {
+            action = '<span class="time-subtext">Marque como pronto na tela Mapa &amp; Despacho</span>';
+          } else if (order.status === "aguardando") {
+            action = '<span class="time-subtext">Aguardando despacho</span>';
+          } else {
+            action = '<span class="time-subtext">Finalizado</span>';
+          }
+          return '<tr>' +
+            '<td class="time-order-number">#' + escapeHtml(order.numero) + '</td>' +
+            '<td class="time-customer">' + escapeHtml(order.cliente) +
+              '<span class="time-subtext">' + escapeHtml(order.endereco) + '</span></td>' +
+            '<td>' + escapeHtml(order.motoboy_nome || "—") + '</td>' +
+            '<td><span class="time-status ' + stateClass + '">' + escapeHtml(statusLabel(order.status)) + '</span></td>' +
+            '<td class="time-stage">' + renderStageTimer(stages[0], now) + '</td>' +
+            '<td class="time-stage">' + renderStageTimer(stages[1], now) + '</td>' +
+            '<td class="time-stage">' + renderStageTimer(stages[2], now) + '</td>' +
+            '<td>' + action + '</td>' +
+            '</tr>';
+        }).join("");
+
+        body.querySelectorAll("[data-next-status]").forEach((button) => {
+          button.addEventListener("click", () => updateOrderStatus(
+            button.dataset.orderId,
+            button.dataset.currentStatus,
+            button.dataset.nextStatus
+          ));
+        });
+      }
+
+      function historyTimestamp(order) {
+        return order.retornou_em || order.entregue_em || order.criada_em;
+      }
+
+      function historyPeriodStart(period, now) {
+        const start = new Date(now);
+        if (period === "day") {
+          start.setHours(0, 0, 0, 0);
+        } else if (period === "week") {
+          start.setTime(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        } else {
+          start.setDate(1);
+          start.setHours(0, 0, 0, 0);
+        }
+        return start;
+      }
+
+      function formatMoney(value) {
+        return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
+      }
+
+      async function loadHistory() {
+        const version = ++historyLoadVersion;
+        historyOrders = [];
+        const [ordersResult, driversResult] = await Promise.all([
+          client.from("comandas").select("numero, motoboy_nome, valor, criada_em, entregue_em, retornou_em, status")
+            .in("status", ["entregue", "retornando", "concluido"])
+            .order("criada_em", { ascending: false }),
+          client.from("motoboys").select("nome")
+        ]);
+        if (version !== historyLoadVersion) return;
+        const error = ordersResult.error || driversResult.error;
+        if (error) {
+          console.error("Erro ao carregar o histórico de faturamento:", error);
+          byId("historyOrdersBody").innerHTML = '<tr><td class="history-empty" colspan="4">Não foi possível carregar o histórico. Tente novamente.</td></tr>';
+          byId("historyDriverSummary").innerHTML = "";
+          byId("historyTotal").textContent = formatMoney(0);
+          byId("historyCount").textContent = "—";
+          notify("Não foi possível carregar o histórico.");
+          return;
+        }
+        historyOrders = ordersResult.data || [];
+        const names = new Set((driversResult.data || []).map((driver) => driver.nome).filter(Boolean));
+        historyOrders.forEach((order) => {
+          if (order.motoboy_nome) names.add(order.motoboy_nome);
+        });
+        const select = byId("historyDriverFilter");
+        const availableNames = Array.from(names).sort((a, b) => a.localeCompare(b, "pt-BR"));
+        if (historyDriverFilter !== "all" && !availableNames.includes(historyDriverFilter)) historyDriverFilter = "all";
+        select.innerHTML = '<option value="all">Todos os Motoboys</option>' +
+          availableNames.map((name) => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join("");
+        select.value = historyDriverFilter;
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const now = new Date();
+        const start = historyPeriodStart(historyPeriod, now);
+        const visibleOrders = historyOrders.filter((order) => {
+          if (historyDriverFilter !== "all" && order.motoboy_nome !== historyDriverFilter) return false;
+          const timestamp = historyTimestamp(order);
+          if (!timestamp) return false;
+          const completedAt = new Date(timestamp);
+          return !Number.isNaN(completedAt.getTime()) && completedAt >= start && completedAt <= now;
+        }).sort((a, b) => new Date(historyTimestamp(b)).getTime() - new Date(historyTimestamp(a)).getTime());
+        const total = visibleOrders.reduce((sum, order) => sum + (Number(order.valor) || 0), 0);
+        byId("historyTotal").textContent = formatMoney(total);
+        byId("historyCount").textContent = visibleOrders.length + (visibleOrders.length === 1 ? " entrega" : " entregas");
+
+        const totalsByDriver = new Map();
+        visibleOrders.forEach((order) => {
+          const name = order.motoboy_nome || "Sem motoboy";
+          const current = totalsByDriver.get(name) || { amount: 0, count: 0 };
+          current.amount += Number(order.valor) || 0;
+          current.count += 1;
+          totalsByDriver.set(name, current);
+        });
+        const summary = byId("historyDriverSummary");
+        const driversToShow = Array.from(totalsByDriver.entries()).sort((a, b) => b[1].amount - a[1].amount);
+        summary.innerHTML = driversToShow.length
+          ? driversToShow.map(([name, values]) =>
+            '<div class="history-driver-total"><span title="' + escapeHtml(name) + '">' + escapeHtml(name) +
+            ' · ' + values.count + (values.count === 1 ? " entrega" : " entregas") +
+            '</span><strong>' + escapeHtml(formatMoney(values.amount)) + '</strong></div>'
+          ).join("")
+          : '<div class="history-empty">Sem valores por motoboy neste período.</div>';
+
+        const body = byId("historyOrdersBody");
+        if (!visibleOrders.length) {
+          body.innerHTML = '<tr><td class="history-empty" colspan="4">Nenhuma entrega corresponde a este período e filtro.</td></tr>';
+          return;
+        }
+        const dateOptions = { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" };
+        body.innerHTML = visibleOrders.map((order) => {
+          const timestamp = historyTimestamp(order);
+          return '<tr><td class="time-order-number">#' + escapeHtml(order.numero) + '</td>' +
+            '<td>' + escapeHtml(order.motoboy_nome || "—") + '</td>' +
+            '<td>' + escapeHtml(new Date(timestamp).toLocaleString("pt-BR", dateOptions)) + '</td>' +
+            '<td><strong>' + escapeHtml(formatMoney(order.valor)) + '</strong></td></tr>';
+        }).join("");
+      }
+
+      function updateTimers() {
+        if (timeFilter === "late") {
+          renderTimeOrders();
+          return;
+        }
+        const now = Date.now();
+        document.querySelectorAll(".stage-timer[data-stage-start]").forEach((timer) => {
+          const startedAt = new Date(timer.dataset.stageStart).getTime();
+          const endedAt = timer.dataset.stageEnd ? new Date(timer.dataset.stageEnd).getTime() :
+            timer.dataset.stageRunning === "true" ? now : null;
+          if (endedAt === null) return;
+          const elapsed = Math.max(0, endedAt - startedAt);
+          timer.textContent = formatDuration(elapsed);
+          timer.classList.toggle("stage-alert", elapsed > 20 * 60000);
+          timer.classList.toggle("running", elapsed <= 20 * 60000 && timer.dataset.stageRunning === "true");
+        });
+      }
+
+      async function updateOrderStatus(orderId, currentStatus, nextStatus) {
+        const update = { status: nextStatus };
+        if (nextStatus === "retornando") update.entregue_em = new Date().toISOString();
+        if (nextStatus === "concluido") update.retornou_em = new Date().toISOString();
+        const { data, error } = await client.from("comandas")
+          .update(update)
+          .eq("id", orderId)
+          .eq("status", currentStatus)
+          .select("id, motoboy_nome")
+          .maybeSingle();
+        if (error || !data) {
+          console.error("Erro ao atualizar o andamento do pedido:", error || "Status do pedido já foi alterado.");
+          notify("Não foi possível atualizar o pedido. Atualize a tela e tente novamente.");
+          return;
+        }
+
+        if (nextStatus === "concluido" && data.motoboy_nome) {
+          const { data: remainingOrders, error: remainingError } = await client.from("comandas")
+            .select("id")
+            .eq("motoboy_nome", data.motoboy_nome)
+            .in("status", ["em_entrega", "retornando"]);
+          if (remainingError) {
+            console.error("Pedido concluído, mas não foi possível verificar outras entregas do motoboy:", remainingError);
+          } else if (!remainingOrders.length) {
+            const driver = drivers.find((item) => item.nome === data.motoboy_nome);
+            if (driver) {
+              const returnedAt = new Date().toISOString();
+              const { error: driverError } = await client.from("motoboys").update({
+                status: "disponivel",
+                fila_desde: returnedAt,
+                ultima_atualizacao: returnedAt
+              }).eq("id", driver.id);
+              if (driverError) console.error("Pedido concluído, mas o status do motoboy não foi atualizado:", driverError);
+            }
+          }
+        }
+        notify(nextStatus === "retornando" ? "Pedido entregue ao cliente; retorno iniciado." : "Retorno à loja confirmado.");
+        await refreshData();
+      }
+
+      function renderMap() {
+        orderMarkers.forEach((marker) => map.removeLayer(marker));
+        driverMarkers.forEach((marker) => map.removeLayer(marker));
+        orderMarkers = [];
+        driverMarkers = [];
+
+        orders.forEach((order) => {
+          if (order.status === "cozinha") return;
+          if (!Number.isFinite(Number(order.lat)) || !Number.isFinite(Number(order.lng))) return;
+          const waiting = order.status === "aguardando";
+          const marker = L.marker([Number(order.lat), Number(order.lng)], {
+            icon: L.divIcon({
+              className: "",
+              html: '<div class="number-pin ' + (waiting ? "waiting" : "delivery") + '"><span>#' + escapeHtml(order.numero) + '</span></div>',
+              iconSize: [38, 38],
+              iconAnchor: [19, 38]
+            })
+          }).addTo(map);
+          marker.bindPopup("<strong>Comanda #" + escapeHtml(order.numero) + "</strong><br>" +
+            escapeHtml(order.cliente) + "<br>" + escapeHtml(order.endereco) + "<br>" +
+            (waiting ? "Aguardando despacho" : (order.status === "retornando" ? "Entregue · retornando à loja" : "Em entrega") +
+              " · " + escapeHtml(order.motoboy_nome || "Motoboy não informado")));
+          if (waiting) {
+            marker.on("click", () => {
+              const input = byId("orderNumbers");
+              const numbers = input.value.split(",").map((number) => number.trim()).filter(Boolean);
+              if (!numbers.includes(String(order.numero))) numbers.push(String(order.numero));
+              input.value = numbers.join(", ");
+              byId("dispatchForm").scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+          }
+          orderMarkers.push(marker);
+        });
+
+        drivers.forEach((driver) => {
+          if (!Number.isFinite(Number(driver.lat)) || !Number.isFinite(Number(driver.lng))) return;
+          const marker = L.marker([Number(driver.lat), Number(driver.lng)], {
+            icon: L.divIcon({ className: "", html: '<div class="bike-pin">🏍️</div>', iconSize: [38, 38], iconAnchor: [19, 19] })
+          }).addTo(map).bindPopup("<strong>" + escapeHtml(driver.nome) + "</strong><br>" +
+            (driver.status === "em_entrega" ? "Em entrega" : "Disponível"));
+          driverMarkers.push(marker);
+        });
+      }
+
+      function render() {
+        if (!map) return;
+        renderTurnPin();
+        renderDrivers();
+        renderOrders();
+        renderMap();
+      }
+
+      function renderTurnPin() {
+        byId("currentTurnPin").textContent = storeConfig && storeConfig.pin_turno
+          ? String(storeConfig.pin_turno)
+          : "—";
+        byId("generateTurnPinButton").disabled = !storeConfig;
+      }
+
+      function randomTurnPin() {
+        const min = 1000;
+        const range = 99000;
+        if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+          const sample = new Uint32Array(1);
+          const limit = Math.floor(4294967296 / range) * range;
+          do {
+            window.crypto.getRandomValues(sample);
+          } while (sample[0] >= limit);
+          return min + sample[0] % range;
+        }
+        return min + Math.floor(Math.random() * range);
+      }
+
+      async function generateTurnPin() {
+        const button = byId("generateTurnPinButton");
+        if (!storeConfig) {
+          byId("turnPinStatus").textContent = "PIN indisponível. Execute o setup.sql e tente novamente.";
+          return;
+        }
+        button.disabled = true;
+        byId("turnPinStatus").textContent = "Gerando PIN...";
+        let nextPin = randomTurnPin();
+        if (String(nextPin) === String(storeConfig.pin_turno)) {
+          nextPin = nextPin === 99999 ? 1000 : nextPin + 1;
+        }
+        const { data, error } = await client.from("config_loja")
+          .update({ pin_turno: String(nextPin), atualizado_em: new Date().toISOString() })
+          .eq("id", 1)
+          .select("id, pin_turno")
+          .maybeSingle();
+        button.disabled = false;
+        if (error || !data) {
+          console.error("Erro ao gerar o PIN do turno:", error || "Registro config_loja id=1 não encontrado.");
+          byId("turnPinStatus").textContent = error
+            ? "Não foi possível salvar o PIN: " + error.message
+            : "Registro config_loja id=1 não encontrado. Execute o setup.sql.";
+          return;
+        }
+        storeConfig = data;
+        byId("turnPinStatus").textContent = "Novo PIN salvo e sincronizado.";
+        renderTurnPin();
+        notify("Novo PIN do turno: " + data.pin_turno);
+      }
+
+      function escapeHtml(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+      }
+
+      function createUuid() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
+          const random = Math.random() * 16 | 0;
+          return (character === "x" ? random : (random & 3 | 8)).toString(16);
+        });
+      }
+
+      async function dispatchRoute(event) {
+        event.preventDefault();
+        const message = byId("dispatchMessage");
+        message.textContent = "";
+        const numbers = [...new Set(byId("orderNumbers").value.split(",").map((value) => value.trim()).filter(Boolean))];
+        const driverId = byId("driverSelect").value;
+        if (!numbers.length || numbers.some((number) => !/^\d+$/.test(number))) {
+          message.textContent = "Informe números válidos, separados por vírgula.";
+          return;
+        }
+        const driver = drivers.find((item) => item.id === driverId);
+        if (!driver) {
+          message.textContent = "Selecione um motoboy disponível.";
+          return;
+        }
+        const submit = byId("dispatchButton");
+        submit.disabled = true;
+        const { data, error } = await client.from("comandas")
+          .select("id,numero,status")
+          .in("numero", numbers.map(Number));
+        if (error) {
+          console.error("Erro ao validar comandas:", error);
+          message.textContent = "Não foi possível consultar as comandas.";
+          submit.disabled = false;
+          return;
+        }
+        const found = new Set((data || []).filter((row) => row.status === "aguardando").map((row) => String(row.numero)));
+        const missing = numbers.filter((number) => !found.has(number));
+        if (missing.length) {
+          message.textContent = "Comandas inexistentes ou já despachadas: " + missing.join(", ") + ".";
+          submit.disabled = false;
+          return;
+        }
+        const ids = data.map((row) => row.id);
+        const saidaId = createUuid();
+        const dispatchedAt = new Date().toISOString();
+        const { error: updateError } = await client.from("comandas").update({
+          status: "em_entrega",
+          motoboy_nome: driver.nome,
+          motoboy_id: driver.id,
+          despachado_em: dispatchedAt,
+          saida_id: saidaId
+        }).in("id", ids).eq("status", "aguardando");
+        if (!updateError) {
+          const { error: driverError } = await client.from("motoboys").update({
+            status: "em_entrega",
+            ultima_atualizacao: new Date().toISOString()
+          }).eq("id", driver.id);
+          if (driverError) console.error("A rota foi despachada, mas o status do motoboy não foi atualizado:", driverError);
+        }
+        submit.disabled = false;
+        if (updateError) {
+          console.error("Erro ao despachar rota:", updateError);
+          message.textContent = "Não foi possível despachar a rota.";
+          return;
+        }
+        byId("orderNumbers").value = "";
+        message.textContent = "";
+        notify("Rota despachada para " + driver.nome + ".");
+        await refreshData();
+      }
+
+      async function returnDriver(driverId) {
+        const driver = drivers.find((item) => item.id === driverId);
+        if (!driver) return;
+        const { error } = await client.from("comandas").update({
+          status: "retornando",
+          entregue_em: new Date().toISOString()
+        })
+          .eq("motoboy_nome", driver.nome)
+          .eq("status", "em_entrega");
+        if (error) {
+          console.error("Erro ao iniciar o retorno do motoboy:", error);
+          notify("Não foi possível iniciar o retorno.");
+          return;
+        }
+        notify("Retorno iniciado para " + driver.nome + ".");
+        await refreshData();
+      }
+
+      async function simulateOrder() {
+        const button = byId("simulateButton");
+        button.disabled = true;
+        const location = neighborhoods[Math.floor(Math.random() * neighborhoods.length)];
+        const firstNames = ["Marina", "Rafael", "Camila", "Bruno", "Juliana", "Felipe", "Larissa"];
+        const lastNames = ["Oliveira", "Santos", "Lima", "Costa", "Almeida", "Souza"];
+        const customer = "DEMO: " + firstNames[Math.floor(Math.random() * firstNames.length)] + " " +
+          lastNames[Math.floor(Math.random() * lastNames.length)];
+        const amount = (42 + Math.floor(Math.random() * 50) + Math.random()).toFixed(2);
+        const payment = ["Pix", "Cartão na entrega", "Dinheiro"][Math.floor(Math.random() * 3)];
+        const { data, error } = await client.from("comandas").insert({
+          cliente: customer,
+          endereco: location.endereco,
+          lat: location.lat,
+          lng: location.lng,
+          valor: amount,
+          pagamento: payment,
+          status: "cozinha"
+        }).select("numero").single();
+        button.disabled = false;
+        if (error) {
+          console.error("Erro ao simular pedido:", error);
+          notify("Não foi possível criar o pedido: " + error.message);
+          return;
+        }
+        await refreshData();
+        const created = orders.find((order) => order.numero === data.numero);
+        if (created) map.setView([created.lat, created.lng], 15, { animate: true });
+        notify("Pedido #" + data.numero + " recebido · " + location.nome + ".");
+      }
+
+      async function simulateDriver() {
+        const button = byId("simulateDriverButton");
+        button.disabled = true;
+        const now = new Date().toISOString();
+        const name = "Demo Motoboy " + String(Math.floor(100 + Math.random() * 900));
+        const { error } = await client.from("motoboys").insert({
+          nome: name,
+          status: "disponivel",
+          fila_desde: now,
+          ultima_atualizacao: now
+        });
+        button.disabled = false;
+        if (error) {
+          console.error("Erro ao simular motoboy:", error);
+          notify("Não foi possível adicionar um motoboy de demonstração.");
+          return;
+        }
+        notify(name + " entrou na fila.");
+        await refreshData();
+      }
+
+      async function resetDemo() {
+        if (!window.confirm("Remover todas as comandas de demonstração (cliente iniciado por “DEMO:”)?")) return;
+        const button = byId("resetButton");
+        button.disabled = true;
+        const { error } = await client.from("comandas").delete().like("cliente", "DEMO:%");
+        button.disabled = false;
+        if (error) {
+          console.error("Erro ao remover comandas de demonstração:", error);
+          notify("Não foi possível resetar a demonstração.");
+          return;
+        }
+        await refreshData();
+        notify("Comandas de demonstração removidas.");
+      }
+
+      byId("dispatchForm").addEventListener("submit", dispatchRoute);
+      byId("simulateButton").addEventListener("click", simulateOrder);
+      byId("simulateDriverButton").addEventListener("click", simulateDriver);
+      byId("resetButton").addEventListener("click", resetDemo);
+      byId("generateTurnPinButton").addEventListener("click", generateTurnPin);
+      byId("mapTab").addEventListener("click", () => showTab("map"));
+      byId("timeTab").addEventListener("click", () => showTab("time"));
+      byId("historyTab").addEventListener("click", () => showTab("history"));
+      document.querySelectorAll("[data-time-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          timeFilter = button.dataset.timeFilter;
+          document.querySelectorAll("[data-time-filter]").forEach((filterButton) => {
+            filterButton.setAttribute("aria-pressed", String(filterButton === button));
+          });
+          renderTimeOrders();
+          updateTimers();
+        });
+      });
+      document.querySelectorAll("[data-history-period]").forEach((button) => {
+        button.addEventListener("click", () => {
+          historyPeriod = button.dataset.historyPeriod;
+          document.querySelectorAll("[data-history-period]").forEach((filterButton) => {
+            filterButton.setAttribute("aria-pressed", String(filterButton === button));
+          });
+          renderHistory();
+        });
+      });
+      byId("historyDriverFilter").addEventListener("change", (event) => {
+        historyDriverFilter = event.target.value;
+        renderHistory();
+      });
+
+      function showTab(tab) {
+        currentTab = tab;
+        ["map", "time", "history"].forEach((name) => {
+          const visible = name === tab;
+          byId(name + "Tab").setAttribute("aria-selected", String(visible));
+          byId(name + "View").hidden = !visible;
+          byId(name + "View").classList.toggle("hidden", !visible);
+        });
+        if (tab === "map" && map) setTimeout(() => map.invalidateSize(), 0);
+        if (tab === "time") updateTimers();
+        if (tab === "history") loadHistory();
+      }
+      if (!configured || !window.supabase || !window.L) {
+        byId("configOverlay").classList.remove("hidden");
+        if (configured && (!window.supabase || !window.L)) {
+          byId("configOverlay").querySelector("p").textContent =
+            "Não foi possível carregar as bibliotecas do Supabase ou do Leaflet. Verifique a conexão e recarregue a página.";
+        }
+        return;
+      }
+
+      client = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY);
+      initializeMap();
+      subscribeRealtime();
+      refreshData();
+      setInterval(updateTimers, 1000);
+    })();
+  </script>
+</body>
+</html>
